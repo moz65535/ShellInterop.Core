@@ -37,6 +37,14 @@ These three versions are published on NuGet.org as preview releases. A published
 
 Published versions are never re-packed or replaced. Packages built for local verification (for example by `scripts/Pack-Release.ps1`) are distinct from the packages chosen for publication; a verification pack is never a replacement candidate for an already published version. Use `-Package` to pack only what is being released; the PDB gate always runs for the selected packages.
 
+## Release in preparation (NOT published)
+
+| Package | Version | Status |
+|---|---|---|
+| `ShellInterop.JumpList` | `0.2.0-preview.3` | Release preparation only; not packed, tagged, published on NuGet.org or released on GitHub. Adds `PrivacyFallbackEntries` / `WithPrivacyFallbackEntries` and `JumpListApplyResult.CommittedTasks`. Keeps the minimum dependency `ShellInterop.Core >= 0.2.0-preview.2`. |
+| `ShellInterop.Core` | `0.2.0-preview.2` | Unchanged (published). |
+| `ShellInterop.Notifications` | `0.1.0-preview.2` | Unchanged (published). |
+
 ## Git tags and GitHub Releases
 
 Each published package version gets its own annotated Git tag, named `<package-slug>/v<PackageVersion>`:

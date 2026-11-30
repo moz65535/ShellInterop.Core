@@ -1,10 +1,10 @@
 # ShellInterop.JumpList
 
-Windows-only Jump List Tasks publisher targeting `net10.0-windows`; depends on `ShellInterop.Core >= 0.2.0-preview.2` (a NuGet minimum-version dependency, restored transitively). This is a pre-release (`0.2.0-preview.2`), prepared together with `ShellInterop.Core` `0.2.0-preview.2`. Publishing the package is not a legal clearance, and is separate from distributing an application that uses it. Earlier internal Core builds numbered `0.1.0-preview.1` included the JumpList types and were never published on NuGet.org. Add a reference to this package and rebuild when migrating from that earlier Core code. The namespace remains `ShellInterop.Core.JumpLists`, but binary compatibility is not guaranteed.
+Windows-only Jump List Tasks publisher targeting `net10.0-windows`; depends on `ShellInterop.Core >= 0.2.0-preview.2` (a NuGet minimum-version dependency, restored transitively). This is a pre-release (`0.2.0-preview.3`); the minimum Core version stays `0.2.0-preview.2` (the published Core, unchanged). Publishing the package is not a legal clearance, and is separate from distributing an application that uses it. Earlier internal Core builds numbered `0.1.0-preview.1` included the JumpList types and were never published on NuGet.org. Add a reference to this package and rebuild when migrating from that earlier Core code. The namespace remains `ShellInterop.Core.JumpLists`, but binary compatibility is not guaranteed.
 
 Supports Tasks, one or more custom categories (`JumpListDefinition.FromEntriesWithCategories`, `Categories`; `Category` is the single-category view) with removed-destination protection (Fake-tested; real Shell: SHELL-JL-05 single category, SHELL-JL-07 multiple categories, conditional PASS), apply/delete results and safe publisher shutdown. Separators are supported; Recent/Frequent are not implemented. Split-assembly real Shell regression passed without separators (SHELL-SPLIT-02); separators inside `TasksFallback` are real-Shell confirmed (SHELL-JL-07). MIT license; see LICENSE and the repository's rights-review notes.
 
-Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current `0.2.0-preview.2` of both projects packs. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
+Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current versions (JumpList `0.2.0-preview.3`, Core `0.2.0-preview.2`) pack. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
 
 Use `JumpListDefinition.FromEntries(appId, [JumpListEntry.ForTask(taskA), JumpListEntry.Separator(), JumpListEntry.ForTask(taskB)])` for mixed ordered entries. The existing task-only constructor remains valid. `Entries` is authoritative and `Tasks` excludes separators; the local 100-task cap and RequestedTaskCount exclude separators. Entry-based error indices count all entries. Windows ignores leading/trailing separators and suppresses adjacent duplicates; the library preserves the supplied sequence. BeginList minimum slots exclude separators and headers only up to four, and additional ones can reduce displayed destinations. Real Shell: separators inside `TasksFallback` were confirmed with this library (SHELL-JL-07); a standalone test application using this library's public API also confirmed separator display (SHELL-JL-02). Other layouts are not verified.
 
@@ -62,7 +62,7 @@ Result fields: `EffectiveDisplayMode` (set on success only: `TasksOnly`, `Catego
 
 `JumpListEntry` is an API input model, not a persistence format; persist application data separately and reconstruct entries with the factories.
 
-### Complete privacy-fallback Tasks and committed Tasks (UNRELEASED — in development, NOT in the published 0.2.0-preview.2)
+### Complete privacy-fallback Tasks and committed Tasks (new in 0.2.0-preview.3; not in 0.2.0-preview.2)
 
 `JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries(entries)` let the caller supply a complete, ordered replacement for the whole Tasks list that is used only when `AppendCategory` fails with `E_ACCESSDENIED`. `JumpListApplyResult.CommittedTasks` returns the Tasks the library committed. Both are additive; existing signatures, enum values and the behaviour without `PrivacyFallbackEntries` are unchanged.
 
@@ -97,7 +97,7 @@ if (result.Succeeded)
 }
 ```
 
-**Real Shell observations (Windows 11, development build of this source, not the future nupkg; unreleased):**
+**Real Shell observations (Windows 11, development build of this source, not the nupkg itself; the packed package has not been used for a real-Shell check):**
 
 - Verified on a real Shell: normal publication with two categories plus Tasks; a real `E_ACCESSDENIED` on the first `AppendCategory` followed by the complete fallback in the same session; common commands at the end of both normal and fallback Tasks; exclusion of deleted entries and separator normalization; returning to normal publication (representative items launched); and the legacy fallback (`PrivacyFallbackEntries == null`). `CommittedTasks` matched what Explorer showed in these runs, which is an observation and not a guarantee.
 - **Not tested on a real Shell:** denial on a later category (the `AbortList` / re-`BeginList` / `PrivacyFallbackRetry` path). It is covered by Fake tests only.

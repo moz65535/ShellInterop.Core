@@ -16,7 +16,7 @@ These libraries are independently developed and are not Microsoft products.
 
 Earlier `ShellInterop.Core` contained the JumpList API. The split moves its public types into the `ShellInterop.JumpList` assembly. The namespace `ShellInterop.Core.JumpLists` and existing method signatures remain unchanged. Add a reference to `ShellInterop.JumpList` (and Core when using `ProcessAppIdentity`), then rebuild. A Core-only reference no longer supplies JumpList types; binary compatibility with existing compiled consumers is not guaranteed. No type forwarders are provided. Existing users may continue using the old Core release or old local package.
 
-Core and JumpList are versioned independently but currently share the number `0.2.0-preview.2` (published); Notifications is versioned separately and its current published version is `0.1.0-preview.2`. All three are pre-releases.
+Core and JumpList are versioned independently but currently share the number `0.2.0-preview.2` (published); Notifications is versioned separately and its current published version is `0.1.0-preview.2`. All three are pre-releases. JumpList `0.2.0-preview.3` is in release preparation and is not published.
 
 ## Requirements
 
@@ -180,9 +180,11 @@ For development, reference `src/ShellInterop.JumpList/ShellInterop.JumpList.cspr
 
 `pwsh scripts/Pack-Release.ps1 -OutputDirectory <empty dir> [-Package Core,JumpList,Notifications]` packs only the selected packages (default: all three; order and duplicates do not matter, each is packed once). Examples: `-Package JumpList`, `-Package Core,JumpList`, `-Package Notifications`. The output directory must be empty and is never cleaned. After packing, the script checks that the produced PackageIds and versions equal the selection and the csproj versions, then runs the mandatory PDB path gate (`scripts/Test-PackagePdbPaths.ps1`) for every selected package's DLL; there is no option to skip it, and a gate failure makes the script exit non-zero. Packing JumpList also builds Core, but no Core `.nupkg` is produced unless Core is selected. Packages produced only to test the script are not release candidates.
 
-### In development (unreleased; NOT in the published JumpList `0.2.0-preview.2`)
+### JumpList `0.2.0-preview.3` (release in preparation; NOT published; NOT in the published `0.2.0-preview.2`)
 
-`JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries` (a complete, ordered replacement Tasks list used only on `E_ACCESSDENIED`; unspecified / non-empty / explicitly empty are distinct) and `JumpListApplyResult.CommittedTasks` (the Tasks the library committed; `null` when not determined; not proof of what Explorer displays). Additive only; no existing signature, enum value or constructor changed (the result type is a `record`, so the new property joins its compiler-generated equality, `GetHashCode` and `ToString`). Real Shell: verified on a development build of the source (not the future nupkg) for normal publication, first-category `E_ACCESSDENIED`, complete fallback, explicit empty list and the legacy fallback; a later-category denial was NOT tested on a real Shell (Fake tests only). Contract and example: [the package README](docs/JUMPLIST-PACKAGE-README.md) (section "Complete privacy-fallback Tasks and committed Tasks").
+Release preparation only: the version is `0.2.0-preview.3` in the project file, but nothing has been packed, tagged, pushed to NuGet.org or released on GitHub for it. Core `0.2.0-preview.2` and Notifications `0.1.0-preview.2` are published and unchanged; JumpList `0.2.0-preview.3` keeps the minimum dependency `ShellInterop.Core >= 0.2.0-preview.2`.
+
+`JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries` (a complete, ordered replacement Tasks list used only on `E_ACCESSDENIED`; unspecified / non-empty / explicitly empty are distinct) and `JumpListApplyResult.CommittedTasks` (the Tasks the library committed; `null` when not determined; not proof of what Explorer displays). Additive only; no existing signature, enum value or constructor changed (the result type is a `record`, so the new property joins its compiler-generated equality, `GetHashCode` and `ToString`). Real Shell: verified on a development build of the source (not the nupkg itself; no packed package has been used for a real-Shell check) for normal publication, first-category `E_ACCESSDENIED`, complete fallback, explicit empty list and the legacy fallback; a later-category denial was NOT tested on a real Shell (Fake tests only). Contract and example: [the package README](docs/JUMPLIST-PACKAGE-README.md) (section "Complete privacy-fallback Tasks and committed Tasks").
 
 ### Changes in JumpList `0.2.0-preview.2` (published)
 
@@ -285,6 +287,6 @@ are redistributed, and none of this is legal advice or a clearance.
 
 - Custom categories may have a separately editable display name, initially copied from the group name, with an explicit copy-from-group action; renaming the group does not overwrite it.
 
-Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current `0.2.0-preview.2` of both projects packs. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
+Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current versions (JumpList `0.2.0-preview.3`, Core `0.2.0-preview.2`) pack. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
 
 `JumpListEntry` is an API input model, not a persistence format; persist application data separately and reconstruct entries with the factories.

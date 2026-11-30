@@ -38,7 +38,7 @@ dotnet test ShellInterop.Core.sln -c Release
 
 NuGet パッケージ ID は `ShellInterop.Core`、`ShellInterop.JumpList`、`ShellInterop.Notifications` で、Core と JumpList の公開済み版は 0.2.0-preview.2 です（[Core](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.2)、[JumpList](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.2)。GitHub Prerelease は [`core/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/core/v0.2.0-preview.2) と [`jumplist/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.2)）。JumpList 0.2.0-preview.2 の NuGet 依存は最小バージョン指定の `ShellInterop.Core >= 0.2.0-preview.2` で、完全一致の固定ではありません。`ShellInterop.Notifications` は独立パッケージで、0.1.0-preview.2 を公開済みです（[NuGet](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.2)。GitHub Prerelease は [`notifications/v0.1.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.2)）。パッケージ用 README と LICENSE を同梱します。最初の 3 つの版（Core 0.2.0-preview.1、JumpList 0.2.0-preview.1、Notifications 0.1.0-preview.1）は 2026-11-15 に NuGet.org でプレリリース版として公開済みです（[Core](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.1)、[JumpList](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.1)、[Notifications](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.1)）。公式フィードからの restore と最小 Consumer の Release ビルドも成功しています（SHELL-NUGET-05）。それ以前は隔離環境でローカル pack を確認していました。NuGet パッケージの公開は法的承認ではなく、公開と、それを使うアプリの配布は別の問題です。
 
-JumpList プロジェクトを旧 0.1.0-preview.1 のまま pack することはガードで止めてあります（古い Core には分割後に必要な内部型がないため）。現在の 0.2.0-preview.2 は両プロジェクトとも pack できます。他の版をローカル試験する場合は両プロジェクトに同じ `-p:Version=...` を渡し、その試験版は公開しないでください。
+JumpList プロジェクトを旧 0.1.0-preview.1 のまま pack することはガードで止めてあります（古い Core には分割後に必要な内部型がないため）。現在の版（JumpList 0.2.0-preview.3、Core 0.2.0-preview.2）は pack できます。JumpList 0.2.0-preview.3 はリリース準備中で未公開です。他の版をローカル試験する場合は両プロジェクトに同じ `-p:Version=...` を渡し、その試験版は公開しないでください。
 
 旧 `ShellInterop.Core` はジャンプリスト API を含んでいました。分割で公開型は `ShellInterop.JumpList` アセンブリに移りましたが、名前空間 `ShellInterop.Core.JumpLists` とメソッドシグネチャは変わりません。移行時は `ShellInterop.JumpList`（と、`ProcessAppIdentity` を使うなら Core）への参照を追加して再ビルドします。型フォワーダーはなく、コンパイル済みの既存利用側とのバイナリ互換は保証しません。
 
@@ -190,6 +190,12 @@ Windows App SDK の通知コンポーネントには依存していません。�
 ### 個別 pack
 
 `pwsh scripts/Pack-Release.ps1 -OutputDirectory <空のディレクトリ> [-Package Core,JumpList,Notifications]` で、選択したパッケージだけを pack します（省略時は 3 つ。指定順・重複は無関係で、各パッケージは 1 回だけ pack）。例: `-Package JumpList`、`-Package Core,JumpList`、`-Package Notifications`。出力先は空である必要があり、自動削除はしません。pack 後に、生成された PackageId・バージョンが選択内容と csproj の版に一致することを検査し、選択した全パッケージの DLL に対して PDB 絶対パスの安全ゲート（`scripts/Test-PackagePdbPaths.ps1`）を必ず実行します。ゲートを省略するオプションはなく、失敗するとスクリプトは非 0 で終了します。JumpList の pack では Core もビルドされますが、Core を選択しない限り Core の `.nupkg` は生成されません。スクリプト検証だけのために生成したパッケージは公開対象ではありません。
+
+### JumpList `0.2.0-preview.3`（リリース準備中・未公開。公開済みの `0.2.0-preview.2` には含まれません）
+
+リリース準備のみです。プロジェクトファイルの版は `0.2.0-preview.3` になりましたが、pack・タグ・NuGet.org への公開・GitHub Release はいずれも未実施です。Core 0.2.0-preview.2 と Notifications 0.1.0-preview.2 は公開済みで変更はなく、JumpList 0.2.0-preview.3 は最小バージョン `ShellInterop.Core >= 0.2.0-preview.2` への依存を維持します。
+
+`JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries`（`E_ACCESSDENIED` のときだけ使う Tasks 全体の順序付き完全代替列。未指定・非空・明示的な空は区別されます）と `JumpListApplyResult.CommittedTasks`（ライブラリが Commit した Tasks。確定不能なら `null`。Explorer の実表示の証明ではありません）が追加されます。追加のみで、既存のシグネチャ・enum 値・コンストラクターは変わりません（結果型は `record` のため、新しいプロパティはコンパイラ生成の等価比較・`GetHashCode`・`ToString` の対象になります）。実 Shell: ソースの開発版（nupkg そのものではなく、pack したパッケージでの実 Shell 確認は未実施）で、通常発行、最初のカテゴリの `E_ACCESSDENIED`、完全代替、明示的な空の列、従来フォールバックを確認しました。後続カテゴリの拒否は実 Shell 未検証（Fake テストのみ）です。契約と例は [docs/ja/JUMPLIST.md](docs/ja/JUMPLIST.md) を参照してください。
 
 ### JumpList `0.2.0-preview.2` の変更（公開済み）
 
