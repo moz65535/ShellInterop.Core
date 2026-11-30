@@ -66,8 +66,10 @@ public sealed class JumpListDefinition
     }
 
     private JumpListDefinition(string? appUserModelId, JumpListEntry?[] entries,
-        JumpCategoryDefinition?[]? categories = null, JumpRemovedDestinationTracking? tracking = null)
+        JumpCategoryDefinition?[]? categories = null, JumpRemovedDestinationTracking? tracking = null,
+        JumpListEntry?[]? privacyFallbackEntries = null)
     {
+        PrivacyFallbackEntries = privacyFallbackEntries is null ? null : Array.AsReadOnly(privacyFallbackEntries);
         Categories = Array.AsReadOnly(categories ?? []);
         Category = Categories.Count == 1 ? Categories[0] : null;
         RemovedDestinationTracking = tracking;
@@ -123,7 +125,30 @@ public sealed class JumpListDefinition
 
     /// <summary>Returns a copy with <see cref="AutoSeparateTasksFallback"/> set; the original is unchanged.</summary>
     public JumpListDefinition WithAutoSeparateTasksFallback(bool enabled)
-        => new(AppUserModelId, Entries.ToArray(), Categories.ToArray(), RemovedDestinationTracking) { AutoSeparateTasksFallback = enabled };
+        => new(AppUserModelId, Entries.ToArray(), Categories.ToArray(), RemovedDestinationTracking, PrivacyFallbackEntries?.ToArray())
+        { AutoSeparateTasksFallback = enabled };
+
+    /// <summary>
+    /// UNRELEASED (development; not part of the published 0.2.0-preview.2). An optional, complete, ordered replacement for the
+    /// whole Tasks list, used ONLY when AppendCategory fails with E_ACCESSDENIED (privacy setting/policy).
+    /// <list type="bullet">
+    /// <item><description><c>null</c> (default): unspecified. The existing fallback applies (ordinary <see cref="Entries"/> followed by each category's <see cref="JumpCategoryDefinition.TasksFallback"/>).</description></item>
+    /// <item><description>Non-empty: specified. This list ALONE is published as Tasks in the fallback session; the ordinary <see cref="Entries"/> and every <see cref="JumpCategoryDefinition.TasksFallback"/> are not added. Combining it with a category <c>TasksFallback</c> is a validation error (<c>FullFallback.CategoryFallbackConflict</c>).</description></item>
+    /// <item><description>Empty: an explicit empty definition. The fallback session publishes no Tasks and still commits (the Shell's Tasks list is cleared, like an empty <see cref="Entries"/>). It is never treated as unspecified.</description></item>
+    /// </list>
+    /// The caller's order is kept. Only these changes are made: keyed entries (<see cref="JumpListEntry.ForKeyedTask"/>) whose Key is
+    /// excluded are dropped, then leading, trailing and consecutive separators are removed. No separator or heading is added
+    /// (<see cref="AutoSeparateTasksFallback"/> does not apply). It does not affect a normal (non-denied) publication.
+    /// </summary>
+    public IReadOnlyList<JumpListEntry?>? PrivacyFallbackEntries { get; }
+
+    /// <summary>
+    /// Returns a copy with <see cref="PrivacyFallbackEntries"/> set (<c>null</c> = unspecified, empty = explicitly empty); the
+    /// original is unchanged. The entries are copied. UNRELEASED (development).
+    /// </summary>
+    public JumpListDefinition WithPrivacyFallbackEntries(IEnumerable<JumpListEntry?>? entries)
+        => new(AppUserModelId, Entries.ToArray(), Categories.ToArray(), RemovedDestinationTracking, entries?.ToArray())
+        { AutoSeparateTasksFallback = AutoSeparateTasksFallback };
 
     /// <summary>The custom categories in display order (read-only snapshot). Empty = Tasks only. This is the canonical set.</summary>
     public IReadOnlyList<JumpCategoryDefinition?> Categories { get; }
@@ -411,6 +436,15 @@ public sealed record JumpListApplyResult
     /// never reached or failed. Same caveats as <see cref="JumpListPlanContext.BeginListSlots"/>.
     /// </summary>
     public uint? BeginListSlots { get; init; }
+
+    /// <summary>
+    /// UNRELEASED (development). The ordered Tasks (tasks and separators) the library handed to AddUserTasks in the session whose
+    /// CommitList succeeded: after the adopted/re-planned definition, removed-destination exclusion, separator normalization and
+    /// any privacy fallback. <c>null</c> = not determined (Status is not Success: nothing was committed, or the outcome is
+    /// unknown); a non-null empty list = the commit succeeded with no Tasks. Immutable snapshot; never the requested Entries.
+    /// It describes what the library committed, not what Explorer shows (see <see cref="VisuallyConfirmed"/>).
+    /// </summary>
+    public IReadOnlyList<JumpListEntry>? CommittedTasks { get; init; }
 
     public TimeSpan QueueWait { get; init; }
 

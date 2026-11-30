@@ -222,6 +222,42 @@ public static class JumpListValidator
                 errors.Add(new("Fallback.Invalid", $"At most {MaxTasks} fallback tasks are accepted (local cap)."));
             }
         }
+
+        if (definition.PrivacyFallbackEntries is { } full)
+        {
+            if (categories.Any(c => c?.TasksFallback is not null))
+            {
+                errors.Add(new("FullFallback.CategoryFallbackConflict", "PrivacyFallbackEntries replaces the whole Tasks list; it cannot be combined with a category TasksFallback."));
+            }
+
+            int fullTasks = 0;
+            for (int i = 0; i < full.Count; i++)
+            {
+                var e = full[i];
+                if (e is null)
+                {
+                    errors.Add(new("FullFallback.Invalid", "Privacy fallback entry is null.", i));
+                    continue;
+                }
+
+                if (e.IsSeparator)
+                {
+                    continue;
+                }
+
+                fullTasks++;
+                ValidateTask(e.Task, i, options, errors, "FullFallback.");
+                if (e.Key is not null && !keys.Contains(e.Key))
+                {
+                    errors.Add(new("FullFallback.Invalid", "A keyed privacy fallback entry must use the Key of a destination or MatchOnly entry.", i));
+                }
+            }
+
+            if (fullTasks > MaxTasks)
+            {
+                errors.Add(new("FullFallback.Invalid", $"At most {MaxTasks} privacy fallback tasks are accepted (local cap)."));
+            }
+        }
     }
 
     public static IReadOnlyList<JumpListValidationError> ValidateAppId(string? appId, JumpListPublisherOptions? options = null)

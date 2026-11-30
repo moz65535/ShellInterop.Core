@@ -62,6 +62,50 @@ Result fields: `EffectiveDisplayMode` (set on success only: `TasksOnly`, `Catego
 
 `JumpListEntry` is an API input model, not a persistence format; persist application data separately and reconstruct entries with the factories.
 
+### Complete privacy-fallback Tasks and committed Tasks (UNRELEASED — in development, NOT in the published 0.2.0-preview.2)
+
+`JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries(entries)` let the caller supply a complete, ordered replacement for the whole Tasks list that is used only when `AppendCategory` fails with `E_ACCESSDENIED`. `JumpListApplyResult.CommittedTasks` returns the Tasks the library committed. Both are additive; existing signatures, enum values and the behaviour without `PrivacyFallbackEntries` are unchanged.
+
+| `PrivacyFallbackEntries` | Meaning on E_ACCESSDENIED |
+| --- | --- |
+| `null` (default) | Unspecified: the existing fallback (ordinary `Entries`, then each category's `TasksFallback`, with `AutoSeparateTasksFallback`). |
+| non-empty | Specified: this list alone is published; ordinary `Entries` and category `TasksFallback` are not added. Combining it with a category `TasksFallback` is a validation error (`FullFallback.CategoryFallbackConflict`). |
+| empty | Explicitly empty: no Tasks are created, `CommitList` still runs and clears the Tasks (`CategorySkipped`). Never treated as unspecified; ordinary entries are not revived. |
+
+- **Normal publication** (no E_ACCESSDENIED) ignores it entirely: same entries, order and COM calls; it is never merged into ordinary Tasks and never switches the call to Tasks-only.
+- **First category denied**: the current session is reused (no `AbortList`, no second `BeginList`, no retry planner call); the removed list already read is applied. **A later category denied**: `AbortList` must succeed, then `BeginList` again, the removed list is re-read and re-classified, and the planner is called with `JumpListPlanPhase.PrivacyFallbackRetry`. Categories are not re-appended and nothing is committed in between.
+- **Re-planning**: the definition adopted for that session decides. A retry planner that returns a definition without `PrivacyFallbackEntries` gets the existing (unspecified) behaviour; the initial plan's list is not reused. With `ApplyAsync` (no planner) the definition's own value is used in both paths.
+- **Exclusion and separators**: keyed entries (`JumpListEntry.ForKeyedTask`, Key of a destination or `MatchOnly`) whose Key is excluded are dropped (also keys that exist only in the full fallback); then leading, trailing and consecutive separators are removed. Order is kept, nothing is added or reordered, and `AutoSeparateTasksFallback` does not apply. Duplicate commands are not newly restricted; at most 100 tasks (separators excluded) as for ordinary Tasks.
+- **`CommittedTasks`** (`IReadOnlyList<JumpListEntry>?`): non-null only when `Status == Success`, i.e. `CommitList` succeeded. It is the list given to `AddUserTasks` after planning, exclusion, normalization and fallback (separators included). A non-null empty list means a successful commit with no Tasks. `null` means not determined (validation/begin/plan/add-tasks failure, `AbortFailed`, pending removals, `CommitFailed`, unknown state, cancellation): do not treat it as the Shell's content. It is an immutable snapshot, never the requested `Entries`. It is what the library committed, **not** proof of what Explorer displays: `VisuallyConfirmed` stays `false`. `RequestedTaskCount` is unchanged. After a failed or unknown commit the library never re-issues or commits again.
+
+```csharp
+var open = new JumpTaskDefinition { Title = "Open", ApplicationPath = exe, Arguments = "--open", IconResourcePath = exe };
+var settings = new JumpTaskDefinition { Title = "Settings", ApplicationPath = exe, Arguments = "--settings", IconResourcePath = exe };
+var common = JumpListEntry.ForTask(new JumpTaskDefinition { Title = "Common", ApplicationPath = exe, Arguments = "--common", IconResourcePath = exe });
+
+var definition = JumpListDefinition.FromEntriesWithCategories(appId,
+        [JumpListEntry.ForTask(open), common],                     // normal Tasks: ..., Common
+        [category], tracking)
+    .WithPrivacyFallbackEntries([
+        JumpListEntry.ForKeyedTask("item-1", item1Link), JumpListEntry.Separator(),
+        JumpListEntry.ForTask(settings), common]);                  // fallback Tasks: ..., Common
+
+var result = await publisher.ApplyAsync(definition);               // or ApplyPlannedAsync(definition, planner)
+if (result.Succeeded)
+{
+    foreach (var e in result.CommittedTasks!) { /* e.IsSeparator, e.Task */ }
+}
+```
+
+**Real Shell observations (Windows 11, development build of this source, not the future nupkg; unreleased):**
+
+- Verified on a real Shell: normal publication with two categories plus Tasks; a real `E_ACCESSDENIED` on the first `AppendCategory` followed by the complete fallback in the same session; common commands at the end of both normal and fallback Tasks; exclusion of deleted entries and separator normalization; returning to normal publication (representative items launched); and the legacy fallback (`PrivacyFallbackEntries == null`). `CommittedTasks` matched what Explorer showed in these runs, which is an observation and not a guarantee.
+- **Not tested on a real Shell:** denial on a later category (the `AbortList` / re-`BeginList` / `PrivacyFallbackRetry` path). It is covered by Fake tests only.
+- **Empty list:** `CommitList` succeeded without calling `AddUserTasks`; `CommittedTasks` was non-null with `Count == 0`; the app-defined Tasks disappeared from Explorer while OS-provided items remained. `Display` was `CategorySkipped`, which matches the current implementation (the category was omitted after `E_ACCESSDENIED`); it is recorded as observed behaviour, not as a promise about future values.
+- **Removal tracking:** while the privacy setting was restricting the list, `ReadRemoved` returned 0 in this environment. Deleted entries stayed excluded from the fallback because the application had persisted the exclusion keys read **before** the restriction. Do not assume the OS returns removal history while restricted; keep the existing removal tracking and persistence contract. With `BeginListSlots = 10`, a 12-entry list including separators was displayed; this is an observation, not a general Tasks display limit.
+
+**Compatibility note:** relative to the published `0.2.0-preview.2`, no existing public signature was removed or changed. `JumpListApplyResult` is a `record` with compiler-generated members, so `CommittedTasks` also takes part in value equality, `GetHashCode` and `ToString` (like the other collection properties, list members compare by reference). Additive API compatibility is not the same as an unchanged result type.
+
 ### Choosing items from the BeginList slot count
 
 `ApplyPlannedAsync(candidates, planner)` runs the usual BeginList..CommitList transaction, but calls `planner(JumpListPlanContext)` after BeginList succeeded, so the caller can choose what to publish from `context.BeginListSlots` (the `pcMinSlots` value returned by `ICustomDestinationList::BeginList`, passed through unchanged; 0 stays 0). The value is reported by the Shell; it is not a guaranteed number of displayed rows (pins, Tasks, categories, display state and settings also matter) and it can differ between sessions. The library subtracts or reserves nothing; reserving control tasks, ordering and selection are the caller's decisions.

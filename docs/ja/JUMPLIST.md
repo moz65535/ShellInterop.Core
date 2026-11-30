@@ -57,6 +57,28 @@ await publisher.ApplyAsync(definition);
 
 結果のフィールド: `EffectiveDisplayMode`（成功時のみ設定。`TasksOnly`、`CategoryAndTasks`、`CategoryEmpty`、`TasksFallback`、`CategorySkipped`）、`FallbackReason`、`RemovedDestinations`。これらは COM の結果を表すもので、Explorer が何を表示しているかではありません。
 
+### 完全代替 Tasks 列と実効 Tasks 列（未公開・開発中。公開済み 0.2.0-preview.2 には含まれません）
+
+`JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries(entries)` は、`AppendCategory` が `E_ACCESSDENIED` になったときだけ使う、Tasks 全体の順序付き完全代替列です。`JumpListApplyResult.CommittedTasks` はライブラリが Commit した Tasks を返します。いずれも追加のみで、既存シグネチャ・enum 値・未指定時の動作は変わりません。
+
+- `null`（既定）= 未指定: 従来のフォールバック（通常 `Entries` → 各カテゴリの `TasksFallback`）。
+- 非空 = 指定済み: この列だけを発行します。通常 `Entries` とカテゴリの `TasksFallback` は追加されません。カテゴリの `TasksFallback` との併用は検証エラー（`FullFallback.CategoryFallbackConflict`）です。
+- 空 = 明示的な空: Tasks を作らず `CommitList` は実行し、Tasks を空にします（`CategorySkipped`）。未指定扱いにはならず、通常項目も復活しません。
+- 通常発行（拒否なし）では一切使われず、COM 呼び出しも変わりません。
+- 最初のカテゴリ拒否: 現行セッションをそのまま使います（`AbortList`・再 `BeginList`・Retry planner 呼び出しなし）。後続カテゴリ拒否: `AbortList` 成功を確認してから再 `BeginList`、削除履歴を再取得・再照合し、planner を `PrivacyFallbackRetry` で呼びます。カテゴリは再発行せず、中間 Commit もしません。
+- 再計画: その session で採用された定義が決めます。Retry planner が `PrivacyFallbackEntries` なしの定義を返した場合は従来動作（初回計画の列は使い回しません）。`ApplyAsync` では定義自身の値を使います。
+- 除外・区切り線: 除外済み Key のキー付き項目（完全代替列にだけ存在する Key も）を除き、先頭・末尾・連続の区切り線を取り除きます。順序は維持し、自動区切り線・見出しは追加しません（`AutoSeparateTasksFallback` は適用外）。
+- `CommittedTasks`: `Status == Success`（`CommitList` 成功）のときだけ非 null。計画・除外・正規化・代替後に `AddUserTasks` へ渡した列（区切り線を含む）。非 null で空 = Tasks なしで Commit 成功。`null` = 確定不能（失敗・結果不明・保留・キャンセル）。変更されないスナップショットです。ライブラリが Commit した内容であり、Explorer の実表示の証明ではありません（`VisuallyConfirmed` は常に `false`）。Commit 失敗・結果不明後に再発行や追加 Commit は行いません。
+
+**実 Shell での観測（Windows 11、このソースの開発版。将来の nupkg そのものではありません。未公開）:**
+
+- 実 Shell で確認済み: 2 カテゴリ＋Tasks の通常発行、最初の `AppendCategory` での実 `E_ACCESSDENIED` と同一セッションでの完全代替、通常・代替とも末尾の共通コマンド、削除済み項目の除外と区切り線の正規化、通常発行への復帰（代表項目の起動）、従来フォールバック（`PrivacyFallbackEntries == null`）。これらの実行では `CommittedTasks` と Explorer の表示が一致しましたが、観測であり保証ではありません。
+- **実 Shell 未検証:** 後続カテゴリの拒否（`AbortList`・再 `BeginList`・`PrivacyFallbackRetry` の経路）。Fake テストのみで確認しています。
+- **空の代替列:** `AddUserTasks` を呼ばずに `CommitList` が成功し、`CommittedTasks` は非 null で `Count == 0`。アプリ定義の Tasks は Explorer から消え、OS 標準項目は残りました。`Display` は `CategorySkipped` で、現行実装（`E_ACCESSDENIED` 後にカテゴリを省略）と整合します。観測された動作であり、将来の値を固定するものではありません。
+- **削除追跡:** プライバシー制限中、この環境では `ReadRemoved` は 0 件でした。削除済み項目が代替列から除外されたのは、アプリが制限**前**に取得して永続化した除外キーによるものです。制限中に OS が削除履歴を返すとは仮定せず、既存の削除追跡・保存の契約を維持してください。`BeginListSlots = 10` で区切り線を含む 12 エントリが表示されましたが、観測であり Tasks の一般的な表示上限ではありません。
+
+**互換性の注意:** 公開済み `0.2.0-preview.2` と比べ、既存の公開シグネチャの削除・変更はありません。ただし `JumpListApplyResult` は `record`（コンパイラ生成メンバー）のため、`CommittedTasks` も値等価性・`GetHashCode`・`ToString` の対象に加わります（他のコレクションと同様、リスト要素は参照で比較されます）。API の追加互換性と、既存の結果型の振る舞いが完全に不変であることは別です。
+
 `JumpListEntry` は API の入力モデルで、永続化用の形式ではありません。アプリのデータは別に保存し、ファクトリで再構築してください。
 
 ## 0.2.0-preview.2 での変更（準備中・未公開）

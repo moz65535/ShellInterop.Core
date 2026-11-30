@@ -271,6 +271,9 @@ public sealed class JumpListPublisher : IJumpListPublisher
         IReadOnlyList<RemovedDestination> removed = [];
         var displayMode = JumpListDisplayMode.TasksOnly;
         var fallbackReason = JumpListFallbackReason.None;
+        IReadOnlyList<JumpListEntry?>? fullFallback = definition.PrivacyFallbackEntries;   // re-read from every adopted plan
+        List<JumpListEntry> finalEntries = [];
+        IReadOnlyList<JumpListEntry>? committedTasks = null;       // set only after CommitList succeeded
         Log("ApplyStart", $"aumid={appId} tasks={taskCount} categories={categories.Length} tracking={tracking is not null}");
 
         JumpListApplyResult Done(JumpListApplyStatus status, JumpListShellState state, JumpListError? error = null, JumpListError? preceding = null)
@@ -288,6 +291,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
                 FallbackReason = fallbackReason,
                 RemovedDestinations = removed,
                 BeginListSlots = slots,
+                CommittedTasks = status == JumpListApplyStatus.Success ? committedTasks : null,
             };
 
         if (CheckProcessAppId(appId) is { } mismatch)
@@ -424,6 +428,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
                 taskCount = planned.Tasks.Count;
                 categories = planned.Categories.Select(c => c!).ToArray();
                 autoSeparate = planned.AutoSeparateTasksFallback;
+                fullFallback = planned.PrivacyFallbackEntries;
                 return null;
             }
 
@@ -432,7 +437,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
                 return planStop;
             }
 
-            var finalEntries = entries.ToList();
+            finalEntries = entries.ToList();
             // Categories keep the caller's order; a category whose destinations are all excluded is never appended.
             List<(JumpCategoryDefinition Category, JumpDestinationDefinition[] Shown)> BuildPlans() => categories
                 .Select(c => (Category: c, Shown: c.Destinations.Where(d => !excluded.Contains(d.Key)).ToArray()))
@@ -519,7 +524,18 @@ public sealed class JumpListPublisher : IJumpListPublisher
                     plans = BuildPlans();
                 }
 
-                foreach (var category in plans.Select(p => p.Category))
+                if (fullFallback is not null)
+                {
+                    // Caller-specified complete replacement (specified-empty included): the ordinary entries and category
+                    // fallbacks are NOT added; only exclusion and separator normalization are applied, no separator is inserted.
+                    finalEntries = BuildFallbackBlock(fullFallback, excluded);
+                    if (finalEntries.Count > 0)
+                    {
+                        displayMode = JumpListDisplayMode.TasksFallback;
+                    }
+                }
+
+                foreach (var category in fullFallback is not null ? Enumerable.Empty<JumpCategoryDefinition>() : plans.Select(p => p.Category))
                 {
                     if (category.TasksFallback is not { } fallback)
                     {
@@ -568,6 +584,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
                 return Done(JumpListApplyStatus.CommitFailed, JumpListShellState.Unknown, new(JumpListFailurePhase.CommitList, hr, "CommitList failed; the stored list may or may not have changed."));
             }
 
+            committedTasks = Array.AsReadOnly(finalEntries.ToArray());
             return Done(JumpListApplyStatus.Success, JumpListShellState.Applied);
         }
         catch (Exception ex)
