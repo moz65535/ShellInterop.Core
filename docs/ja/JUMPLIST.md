@@ -4,7 +4,7 @@
 この文書は同じ内容を日本語で読めるようにしたもので、新しい仕様や保証を加えるものではありません。食い違いがあれば、英語版・ソース・README の Verification status を確認してください。
 基本的な使い方（Avalonia のサンプル、終了処理）は [../USAGE-AVALONIA.md](../USAGE-AVALONIA.md) にあります。
 
-`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 はリリース準備中で未公開です（Core の最小バージョン `0.2.0-preview.2` への依存は維持）。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
+`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 も公開済みです（2026-12-01 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
 
 ## 1. できること・できないこと
 
@@ -57,7 +57,7 @@ await publisher.ApplyAsync(definition);
 
 結果のフィールド: `EffectiveDisplayMode`（成功時のみ設定。`TasksOnly`、`CategoryAndTasks`、`CategoryEmpty`、`TasksFallback`、`CategorySkipped`）、`FallbackReason`、`RemovedDestinations`。これらは COM の結果を表すもので、Explorer が何を表示しているかではありません。
 
-### 完全代替 Tasks 列と実効 Tasks 列（0.2.0-preview.3 で追加・リリース準備中で未公開。公開済み 0.2.0-preview.2 には含まれません）
+### 完全代替 Tasks 列と実効 Tasks 列（0.2.0-preview.3 で追加・公開済み。0.2.0-preview.2 には含まれません）
 
 `JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries(entries)` は、`AppendCategory` が `E_ACCESSDENIED` になったときだけ使う、Tasks 全体の順序付き完全代替列です。`JumpListApplyResult.CommittedTasks` はライブラリが Commit した Tasks を返します。いずれも追加のみで、既存シグネチャ・enum 値・未指定時の動作は変わりません。
 
