@@ -49,7 +49,7 @@ vtable 順序（ヘッダ通り。テスト `VtableOrder_MatchesSdkHeaders` と�
 | `CommitList` 失敗後の Shell 状態 | 不定。`ShellState=Unknown`、AbortList は呼ばない |
 | `DeleteList` と実画面の関係、既存ピンへの影響 | 実 Shell での確認は未実施 |
 | STA 要否 | ドキュメントに明記なし。ただしレジストリ（読み取りのみ）で DestinationList / EnumerableObjectCollection の ThreadingModel=Apartment を確認（windows.storage.dll）。よって STA 必須として扱う |
-| タスク数・各文字列長の Shell 側上限 | 公式値なし。ローカルの保守的上限（100件 / Title 256 / Arguments 2048）を設定。「local」と明記 |
+| タスク数・各文字列長の Shell 側上限 | 公式値なし。文字列長はローカルの保守的上限（Title 256 / Arguments 2048）を設定し「local」と明記。件数（Tasks / 宛先 / MatchOnly）は、公式根拠のない独自上限だったため次回候補 0.2.0-preview.5 で撤廃（SHELL-DD-001）。公開済み 0.2.0-preview.4 までは 100 / 100 / 1000 件の独自上限あり。受付可否は Shell の責務 |
 | 同一内容の再 Apply の最適化可否 | 行わない（Shell が外部要因で変化している可能性があるため毎回適用） |
 
 ## 4. Interop 方式

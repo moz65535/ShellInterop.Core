@@ -4,6 +4,8 @@ namespace ShellInterop.Core.JumpLists;
 
 /// <summary>
 /// Pure input validation. Limits marked "local" are conservative caps chosen here, not Shell-documented values.
+/// This validator imposes no limit on the number of tasks, destinations, MatchOnly entries or fallback entries
+/// (SHELL-DD-001, docs/DESIGN-DECISIONS.md): accepting or rejecting submitted items is the Windows Shell's responsibility.
 /// </summary>
 public static class JumpListValidator
 {
@@ -14,7 +16,6 @@ public static class JumpListValidator
     public const int MaxTitleLength = 256;  // local
     public const int MaxDescriptionLength = 1023; // INFOTIPSIZE - 1
     public const int MaxArgumentsLength = 2048; // local
-    public const int MaxTasks = 100; // local
 
     private static readonly char[] ExtraInvalidPathChars = ['*', '?', '"', '<', '>', '|'];
 
@@ -30,11 +31,6 @@ public static class JumpListValidator
 
         ValidateAppId(definition.AppUserModelId, options, errors);
 
-        if (definition.Tasks.Count > MaxTasks)
-        {
-            errors.Add(new("Tasks.TooMany", $"At most {MaxTasks} tasks are accepted (local cap); got {definition.Tasks.Count}."));
-        }
-
         for (int i = 0; i < definition.Entries.Count; i++)
         {
             var entry = definition.Entries[i];
@@ -48,8 +44,6 @@ public static class JumpListValidator
         return errors;
     }
 
-    public const int MaxDestinations = 100;   // local
-    public const int MaxMatchOnly = 1000;     // local
     public const int MaxKeyLength = 256;      // local
     public const int MaxCategoryNameLength = 256; // local
 
@@ -125,11 +119,6 @@ public static class JumpListValidator
             }
             else
             {
-                if (category.Destinations.Count > MaxDestinations)
-                {
-                    errors.Add(new("Category.TooMany", $"At most {MaxDestinations} destinations are accepted (local cap)."));
-                }
-
                 for (int i = 0; i < category.Destinations.Count; i++)
                 {
                     var d = category.Destinations[i];
@@ -159,11 +148,6 @@ public static class JumpListValidator
             }
             else
             {
-                if (tracking.MatchOnly.Count > MaxMatchOnly)
-                {
-                    errors.Add(new("Tracking.TooManyMatchOnly", $"At most {MaxMatchOnly} MatchOnly entries are accepted (local cap)."));
-                }
-
                 for (int i = 0; i < tracking.MatchOnly.Count; i++)
                 {
                     var m = tracking.MatchOnly[i];
@@ -194,7 +178,6 @@ public static class JumpListValidator
 
         foreach (var fallback in categories.Select(c => c?.TasksFallback).OfType<IReadOnlyList<JumpListEntry?>>())
         {
-            int taskCount = 0;
             for (int i = 0; i < fallback.Count; i++)
             {
                 var e = fallback[i];
@@ -209,17 +192,11 @@ public static class JumpListValidator
                     continue;
                 }
 
-                taskCount++;
                 ValidateTask(e.Task, i, options, errors, "Fallback.");
                 if (e.Key is not null && !keys.Contains(e.Key))
                 {
                     errors.Add(new("Fallback.Invalid", "A keyed fallback entry must use the Key of a destination or MatchOnly entry.", i));
                 }
-            }
-
-            if (taskCount > MaxTasks)
-            {
-                errors.Add(new("Fallback.Invalid", $"At most {MaxTasks} fallback tasks are accepted (local cap)."));
             }
         }
 
@@ -230,7 +207,6 @@ public static class JumpListValidator
                 errors.Add(new("FullFallback.CategoryFallbackConflict", "PrivacyFallbackEntries replaces the whole Tasks list; it cannot be combined with a category TasksFallback."));
             }
 
-            int fullTasks = 0;
             for (int i = 0; i < full.Count; i++)
             {
                 var e = full[i];
@@ -245,17 +221,11 @@ public static class JumpListValidator
                     continue;
                 }
 
-                fullTasks++;
                 ValidateTask(e.Task, i, options, errors, "FullFallback.");
                 if (e.Key is not null && !keys.Contains(e.Key))
                 {
                     errors.Add(new("FullFallback.Invalid", "A keyed privacy fallback entry must use the Key of a destination or MatchOnly entry.", i));
                 }
-            }
-
-            if (fullTasks > MaxTasks)
-            {
-                errors.Add(new("FullFallback.Invalid", $"At most {MaxTasks} privacy fallback tasks are accepted (local cap)."));
             }
         }
     }

@@ -102,11 +102,11 @@ public class ValidationTests
     }
 
     [Fact]
-    public void T04_NullTaskEntry_And_TooManyTasks_AreRejected()
+    public void T04_NullTaskEntry_IsRejected_AndManyTasksAreNotRejectedByCount()
     {
         Assert.Contains(JumpListValidator.Validate(new JumpListDefinition(Samples.AppId, [null]), NoFs), e => e.Code == "Task.Null");
         var many = Enumerable.Range(0, 101).Select(i => Samples.Task(i.ToString()));
-        Assert.Contains(JumpListValidator.Validate(new JumpListDefinition(Samples.AppId, many), NoFs), e => e.Code == "Tasks.TooMany");
+        Assert.Empty(JumpListValidator.Validate(new JumpListDefinition(Samples.AppId, many), NoFs));
         Assert.Contains(JumpListValidator.Validate(null, NoFs), e => e.Code == "Definition.Null");
     }
 

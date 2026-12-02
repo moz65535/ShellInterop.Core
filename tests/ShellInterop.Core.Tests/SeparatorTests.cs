@@ -54,11 +54,11 @@ public class SeparatorTests
     }
 
     [Fact]
-    public void Limit_CountsOnlyTasks_AndInvalidEntriesUseOrderedIndex()
+    public void NoCountLimit_AndInvalidEntriesUseOrderedIndex()
     {
         var hundred = Enumerable.Range(0, 100).Select(i => Task(i.ToString())).Concat(Enumerable.Range(0, 120).Select(_ => Sep())).ToArray();
         Assert.Empty(JumpListValidator.Validate(JumpListDefinition.FromEntries(Samples.AppId, hundred), Samples.Options()));
-        Assert.Contains(JumpListValidator.Validate(JumpListDefinition.FromEntries(Samples.AppId, hundred.Append(Task("overflow"))), Samples.Options()), e => e.Code == "Tasks.TooMany");
+        Assert.Empty(JumpListValidator.Validate(JumpListDefinition.FromEntries(Samples.AppId, hundred.Append(Task("beyond-old-limit"))), Samples.Options()));
         var invalid = JumpListDefinition.FromEntries(Samples.AppId, [Sep(), null, Task("A")]);
         Assert.Contains(JumpListValidator.Validate(invalid, Samples.Options()), e => e.Code == "Entry.Null" && e.TaskIndex == 1);
     }

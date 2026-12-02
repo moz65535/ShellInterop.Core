@@ -14,6 +14,7 @@ English: which English and Japanese documents correspond, and what to update tog
 | Core のパッケージ README | [PACKAGE-README.md](PACKAGE-README.md) | （日本語版なし。README.ja.md で代替） |
 | Avalonia での使い方 | （英語版なし。コードは英語） | [USAGE-AVALONIA.md](USAGE-AVALONIA.md) |
 | 構造・結果モデル・COM 宣言の確認 | （英語版なし） | [ARCHITECTURE.md](ARCHITECTURE.md)、[ERROR-MODEL.md](ERROR-MODEL.md)、[API-CONTRACT-REVIEW.md](API-CONTRACT-REVIEW.md) |
+| 設計判断（有効な方針・廃止済み事項） | [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md)（AGENTS.md / CLAUDE.md から参照） | （日本語版なし） |
 | ライセンス | [LICENSE](../LICENSE)（正式文面は英語のみ） | README.ja.md に現状を記載 |
 | COM 宣言の出典・公開前チェックリスト | [COM-PROVENANCE.md](COM-PROVENANCE.md)、[PUBLICATION-CHECKLIST.md](PUBLICATION-CHECKLIST.md) | （日本語版なし。README.ja.md の 9 章で要点を記載） |
 | パッケージ単位の独立バージョン管理方針 | [VERSIONING.md](VERSIONING.md) | （日本語版なし。README.ja.md の 10 章から案内） |

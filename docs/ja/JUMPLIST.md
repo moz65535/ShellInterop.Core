@@ -27,7 +27,7 @@ await publisher.ApplyAsync(definition);
 
 - `Entries` が順序付きの正式な入力で、`Tasks` はタスクだけを取り出した見え方です。入力はコピーされます。
 - このファクトリを使った場合、エラーの `TaskIndex` はエントリ位置（0 始まり）を指します。従来のタスクだけの呼び出しでは、これまでのインデックスのままです。
-- `RequestedTaskCount` とローカルの 100 件上限には、区切り線は含まれません。
+- `RequestedTaskCount` には区切り線は含まれません。公開済みの `0.2.0-preview.4` は Tasks が 100 件を超えると拒否しますが、次回リリース候補の `0.2.0-preview.5` ではライブラリ独自の件数制限はありません（下記「破壊的変更」）。
 - Tasks が空の場合は従来どおりの動作です。区切り線だけの入力は Shell にそのまま渡されます。
 - ライブラリは先頭・末尾・連続する区切り線を正規化しません。Windows が先頭・末尾を無視し、連続する区切り線の一方を抑止します。
 - `BeginList` の最小スロット数は、区切り線とヘッダーの合計が 4 件までなら数に含まれません。それを超えると、表示される宛先に影響することがあります。ライブラリはその数に合わせた切り詰めをしません。
@@ -94,6 +94,12 @@ await publisher.ApplyAsync(definition);
 最小の流れ（C# の例は英語版 `docs/JUMPLIST-PACKAGE-README.md` を参照）: ① 完全代替の発行に成功 → ② `CommittedTasks` を取得 → ③ アプリが保存・読み戻し → ④ `ForTask` / `ForKeyedTask` / `Separator` でカテゴリなしの通常 Entries を再構築 → ⑤ `WithTaskEntryExclusion(true)` → ⑥ 保存済み除外 Key と必要な `MatchOnly` を tracking に設定 → ⑦ `ApplyAsync` または `ApplyPlannedAsync` → ⑧ Pending なら Matched の Key を永続化して再 Apply → ⑨ 成功時の `CommittedTasks` を取得。
 
 `JumpListEntry` は API の入力モデルで、永続化用の形式ではありません。アプリのデータは別に保存し、ファクトリで再構築してください。
+
+### 破壊的変更: 件数制限の撤廃（次回リリース候補 0.2.0-preview.5。公開済みの 0.2.0-preview.4 には含まれません）
+
+破壊的変更: 旧件数制限の定数 `ShellInterop.Core.JumpLists.JumpListValidator.MaxTasks`、`MaxDestinations`、`MaxMatchOnly`（いずれも `public const int`）を、ライブラリ独自の件数制限とともに削除しました。代替の定数・オプションはありません。これらの定数を参照しているコードは、ソースの修正と、ライブラリ独自の件数制限を前提にした旧来の想定の見直しが必要です。`const` だったため、`0.2.0-preview.4` に対してコンパイルしたコードには旧値が埋め込まれている可能性があり、再コンパイルが必要です。
+
+項目を受け付けるか、何を表示するかは引き続き Windows Shell の責務です。この変更は無制限の登録・表示を保証せず、Shell が受け付ける最大件数は調査していません。`BeginListSlots` は登録上限ではありません。検証コード `Tasks.TooMany`、`Category.TooMany`、`Tracking.TooManyMatchOnly` は返らなくなりました。文字列長などその他の入力検証は従来どおりです。何を表示するかの計画・項目の選択は利用側の責務です。フェイク Shell による自動テストのみで、実 Shell では確認していません（設計判断 SHELL-DD-001）。
 
 ## 0.2.0-preview.2 での変更（公開済み）
 

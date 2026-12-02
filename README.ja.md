@@ -203,6 +203,17 @@ Windows App SDK の通知コンポーネントには依存していません。�
 
 `JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）/ `WithTaskEntryExclusion(bool)`: 通常 `Entries` に対する Key 除外と区切り線正規化のオプトインです。`CommittedTasks` から得た Tasks をカテゴリなしで再発行できます。`0.2.0-preview.3` では使えず、既定動作は変わらず、通常 Tasks の削除追跡は追加されません。除外 Key の永続管理は利用側の責務で、Explorer の表示は保証しません。詳細は `docs/ja/JUMPLIST.md`。
 
+### JumpList `0.2.0-preview.5`（次回リリース候補。未公開で、`0.2.0-preview.4` には含まれません）
+
+**破壊的変更:** 旧件数制限の定数 `ShellInterop.Core.JumpLists.JumpListValidator.MaxTasks`、`MaxDestinations`、`MaxMatchOnly`（いずれも `public const int`）を、ライブラリ独自の件数制限（Tasks 100 件、カテゴリごとの宛先 100 件、`MatchOnly` 1000 件、フォールバック列のタスク 100 件）とともに削除しました。代替の定数・オプション・Obsolete の別名はありません。preview 版に限った、ソース互換を壊す変更としてユーザーが承認したもので、これ以外の公開 API の削除・変更はありません。
+
+- これらの定数を参照しているコードは、ソースの修正と、ライブラリ独自の件数制限を前提にした旧来の想定の見直しが必要です。`const` だったため、`0.2.0-preview.4` に対してコンパイルしたコードには旧値が埋め込まれている可能性があります。新しいパッケージに対して再コンパイルし、旧上限を写した利用側独自の件数判定も見直してください。
+- 検証コード `Tasks.TooMany`、`Category.TooMany`、`Tracking.TooManyMatchOnly` は返らなくなり、`Fallback.Invalid` / `FullFallback.Invalid` も件数を理由には返りません（他の理由では従来どおり返ります）。コードは文字列で、enum の変更はありません。
+- 有効な項目はすべて、指定した順序・起動属性・Key のまま Shell に渡されます。切り捨て、複数 Commit への分割、並べ替えはしません。`BeginListSlots` は Shell が返す最小スロット数で、登録上限ではありません。
+- 項目を受け付けるか、何を表示するかは引き続き Windows Shell の責務です。この変更は無制限の登録・表示を保証せず、Shell が受け付ける最大件数は調査していません。Shell が発行を拒否した場合は、従来どおり HRESULT と失敗段階を返します。
+- 変更なし: 文字列長の制限、Key・パス・引数の検証、重複検査、カテゴリ・フォールバック間の整合性検査、`ExcludedDestinationKeys`、`MatchOnly` の照合、トランザクションの動作。
+- 検証: フェイク Shell による自動テストのみで、実 Shell では確認していません。設計判断: [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md)（SHELL-DD-001）。
+
 ### JumpList `0.2.0-preview.2` の変更（公開済み）
 
 BeginList のスロット数に応じた計画（`ApplyPlannedAsync`、`JumpListPlanner`、`JumpListPlanContext.BeginListSlots`、フェーズ `Initial` / `PrivacyFallbackRetry`、`PlanFailed` / `PlanGeneration`）、`AutoSeparateTasksFallback`（既定 `true`）と `WithAutoSeparateTasksFallback(false)`（明示した区切り線は常に維持）、フォールバックタスクの同一コマンド拒否の撤去。詳細は [docs/ja/JUMPLIST.md](docs/ja/JUMPLIST.md) を参照してください。`BeginListSlots` は Explorer の実際の表示件数を保証しません。planner は専用 STA 上で同期実行され、再 BeginList 時には新しい情報で再計画します。`ApplyAsync` は維持され、公開済みの `JumpListApplyStatus` の整数値も変わりません（`PlanFailed` = 14）が、`IJumpListPublisher` に `ApplyPlannedAsync` が追加されたため、外部実装やモックに影響する可能性があります。完全な後方互換性は保証しません。Core 0.2.0-preview.2 に API 変更はなく、PDB パス正規化のみです。

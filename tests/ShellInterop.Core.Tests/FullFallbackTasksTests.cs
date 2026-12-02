@@ -60,7 +60,7 @@ public class FullFallbackTasksTests
     }
 
     [Fact]
-    public void Validation_RejectsConflictNullUnknownKeyTooManyAndBadTask()
+    public void Validation_RejectsConflictNullUnknownKeyAndBadTask_ButNotByCount()
     {
         string[] Codes(JumpListDefinition d) => JumpListValidator.Validate(d, Samples.Options()).Select(e => e.Code).ToArray();
 
@@ -70,7 +70,7 @@ public class FullFallbackTasksTests
         Assert.Contains("FullFallback.CategoryFallbackConflict", Codes(conflict));
         Assert.Contains("FullFallback.Invalid", Codes(Def([null])));
         Assert.Contains("FullFallback.Invalid", Codes(Def([JumpListEntry.ForKeyedTask("nope", Samples.Task("X"))])));
-        Assert.Contains("FullFallback.Invalid", Codes(Def(Enumerable.Range(0, 101).Select(i => T("P" + i)).ToArray())));
+        Assert.Empty(Codes(Def(Enumerable.Range(0, 101).Select(i => T("P" + i)).ToArray())));
         var bad = Def([JumpListEntry.ForTask(Samples.Task("B") with { Arguments = "" })]);
         Assert.Contains("FullFallback.Arguments.Empty", Codes(bad));
     }

@@ -50,6 +50,10 @@ Published versions are never re-packed or replaced. Packages built for local ver
 
 The pack-source commit above is distinct from later documentation-only commits on `main` (including the one that recorded this publication). The tag stays on the pack-source commit and is never moved to a later documentation commit.
 
+## Next release candidate (not published): JumpList `0.2.0-preview.5`
+
+Not versioned or packed yet (the project version is still `0.2.0-preview.4`). It removes the library-imposed item-count limits and the public constants `JumpListValidator.MaxTasks`, `MaxDestinations` and `MaxMatchOnly` (an approved, limited source-breaking change; see SHELL-DD-001 in [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md)). The GitHub Release notes for this version must state this breaking change.
+
 ## Git tags and GitHub Releases
 
 Each published package version gets its own annotated Git tag, named `<package-slug>/v<PackageVersion>`:
