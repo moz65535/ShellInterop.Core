@@ -52,7 +52,7 @@ The pack-source commit above is distinct from later documentation-only commits o
 
 ## Next release candidate (not published): JumpList `0.2.0-preview.5`
 
-Not versioned or packed yet (the project version is still `0.2.0-preview.4`). It removes the library-imposed item-count limits and the public constants `JumpListValidator.MaxTasks`, `MaxDestinations` and `MaxMatchOnly` (an approved, limited source-breaking change; see SHELL-DD-001 in [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md)). The GitHub Release notes for this version must state this breaking change.
+The project version is set to `0.2.0-preview.5` (release preparation; not packed, tagged or published yet; the current official version remains `0.2.0-preview.4`). It removes the library-imposed item-count limits and the public constants `JumpListValidator.MaxTasks`, `MaxDestinations` and `MaxMatchOnly` (an approved, limited source-breaking change; see SHELL-DD-001 in [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md)). The GitHub Release notes (English) for this version must list this breaking change under "Breaking changes": consumers must fix source that references the three constants and recompile (the `const` values may be inlined in compiled consumers), and should review their own count checks that copied the old limits; no replacement constant is provided. Do not describe this version as fully backward compatible.
 
 ## Git tags and GitHub Releases
 

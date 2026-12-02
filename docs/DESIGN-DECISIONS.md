@@ -13,7 +13,7 @@ Status values: `ACTIVE` (in force), `RETIRED_PENDING_REMOVAL` (retired, code sti
 | Scope | `ShellInterop.JumpList` |
 | Retired item | Library-imposed fixed item-count limits that had no basis in a Microsoft API contract and no technical need: 100 tasks (also applied to category and full fallback lists), 100 destinations per category, 1000 `MatchOnly` entries |
 | Retired constants | `ShellInterop.Core.JumpLists.JumpListValidator.MaxTasks`, `MaxDestinations`, `MaxMatchOnly` (all were `public const int`). Status: `RETIRED` (declarations and all code references removed) |
-| Target version | Next candidate `0.2.0-preview.5` (not versioned, packed or published yet; the published version is `0.2.0-preview.4`, which still has the limits) |
+| Target version | Next candidate `0.2.0-preview.5` (project version set for release preparation; not packed or published yet; the published version is `0.2.0-preview.4`, which still has the limits) |
 | Work ID | SHELL-JL-COUNT-LIMIT-REMOVE01-REV01 |
 
 ### Decision
@@ -42,5 +42,5 @@ Do not reintroduce these limits or constants, in any form, because of public API
 
 ### Implementation and verification state
 
-- Implemented in the working tree for `0.2.0-preview.5` (not committed or released at the time of recording).
+- Implemented and committed for `0.2.0-preview.5` (commit subject: "feat(jumplist)!: remove library-imposed item count limits"; not packed, pushed or released at the time of recording).
 - Verified with the fake Shell and unit tests only (items beyond the former limits, MatchOnly beyond 1000, privacy fallback paths, failure injection). Not verified on a real Windows Shell; the Shell's maximum is not investigated.

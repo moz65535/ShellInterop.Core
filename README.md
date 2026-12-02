@@ -192,7 +192,7 @@ Published on NuGet.org on 2026-12-02 (JST) ([NuGet](https://www.nuget.org/packag
 
 `JumpListDefinition.ApplyTaskEntryExclusion` (default `false`) / `WithTaskEntryExclusion(bool)`: opt-in Key exclusion and separator normalization for ordinary `Entries`, so Tasks taken from `CommittedTasks` can be re-published without a category. Not available in `0.2.0-preview.3`; default behaviour is unchanged; no new removal tracking for ordinary Tasks; the caller persists the excluded Keys; Explorer display is not guaranteed. See `docs/JUMPLIST-PACKAGE-README.md`.
 
-### JumpList `0.2.0-preview.5` (next release candidate; NOT published, NOT in `0.2.0-preview.4`)
+### JumpList `0.2.0-preview.5` (release preparation in progress; NOT published, NOT in `0.2.0-preview.4`)
 
 **Breaking change:** The legacy item-count limit constants `ShellInterop.Core.JumpLists.JumpListValidator.MaxTasks`, `MaxDestinations` and `MaxMatchOnly` (all `public const int`) have been removed along with the library-imposed count limits (100 tasks, 100 destinations per category, 1000 `MatchOnly` entries, 100 tasks in a fallback list). No replacement constant, option or obsolete alias exists. The user approved this limited source-breaking change for the preview line; no other public API was removed or changed.
 
@@ -304,6 +304,6 @@ are redistributed, and none of this is legal advice or a clearance.
 
 - Custom categories may have a separately editable display name, initially copied from the group name, with an explicit copy-from-group action; renaming the group does not overwrite it.
 
-Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current source versions (JumpList `0.2.0-preview.4`, Core `0.2.0-preview.2`) pack. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
+Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current source versions (JumpList `0.2.0-preview.5`, Core `0.2.0-preview.2`) pack. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
 
 `JumpListEntry` is an API input model, not a persistence format; persist application data separately and reconstruct entries with the factories.
