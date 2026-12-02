@@ -79,6 +79,19 @@ await publisher.ApplyAsync(definition);
 
 **互換性の注意:** 公開済み `0.2.0-preview.2` と比べ、既存の公開シグネチャの削除・変更はありません。ただし `JumpListApplyResult` は `record`（コンパイラ生成メンバー）のため、`CommittedTasks` も値等価性・`GetHashCode`・`ToString` の対象に加わります（他のコレクションと同様、リスト要素は参照で比較されます）。API の追加互換性と、既存の結果型の振る舞いが完全に不変であることは別です。
 
+### 確定済み Tasks を通常 Entries として再発行する（未公開・`0.2.0-preview.3` の次期版向け）
+
+**`0.2.0-preview.3` では使えません。** `JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）と `WithTaskEntryExclusion(bool)` は次期版向けの開発中の追加です。
+
+- **既定 `false`** は `0.2.0-preview.3` と同じ動作です。通常 `Entries` は指定どおりに発行され、Key は保持（`CommittedTasks` にも含む）されますが除外には使われず、区切り線も変更しません。
+- **`true`** は、実際に発行対象となった通常 Entries に、完全代替列と同じ 2 処理を適用します。`ForKeyedTask` の Key が `ExcludedDestinationKeys` にある項目を除き、先頭・末尾・連続の区切り線を取り除きます。Key なしの項目は除外されず、順序と起動属性は維持されます。除外 Key が空（または tracking なし）なら区切り線の正規化だけです。入力検証は緩和しません。
+- **適用範囲:** Tasks のみの発行、カテゴリ正常発行時の通常 Tasks、従来のカテゴリ別 `TasksFallback` の通常 Tasks 部分。選択された `PrivacyFallbackEntries` は、このフラグに関係なく従来どおり（常に除外・正規化）で、通常 Entries は混ざりません。planner が返す定義が、その session のフラグを決めます（`Initial` と `PrivacyFallbackRetry` は独立）。
+- **Key はアプリ側が持つ論理識別子**で、Shell には保存されません。このオプションは通常 Tasks の削除追跡を**追加しません**。Windows が Tasks の削除を返すとは限らず、削除一覧の照合は従来どおりカテゴリ宛先と `MatchOnly` だけです（`RemovedDestinationsPending` の契約も同じで、保存してから再 Apply、Pending 中は Commit しません）。`ExcludedDestinationKeys` の永続管理は利用側の責務です。
+- **全除外:** `AddUserTasks` なしで Commit し、`CommittedTasks` は非 null の空列になります。
+- `CommittedTasks` はライブラリが Commit した列で、Explorer の実表示は保証しません（`VisuallyConfirmed` は常に `false`）。
+
+最小の流れ（C# の例は英語版 `docs/JUMPLIST-PACKAGE-README.md` を参照）: ① 完全代替の発行に成功 → ② `CommittedTasks` を取得 → ③ アプリが保存・読み戻し → ④ `ForTask` / `ForKeyedTask` / `Separator` でカテゴリなしの通常 Entries を再構築 → ⑤ `WithTaskEntryExclusion(true)` → ⑥ 保存済み除外 Key と必要な `MatchOnly` を tracking に設定 → ⑦ `ApplyAsync` または `ApplyPlannedAsync` → ⑧ Pending なら Matched の Key を永続化して再 Apply → ⑨ 成功時の `CommittedTasks` を取得。
+
 `JumpListEntry` は API の入力モデルで、永続化用の形式ではありません。アプリのデータは別に保存し、ファクトリで再構築してください。
 
 ## 0.2.0-preview.2 での変更（公開済み）

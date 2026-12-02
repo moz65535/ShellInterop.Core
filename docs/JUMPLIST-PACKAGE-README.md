@@ -75,7 +75,7 @@ Result fields: `EffectiveDisplayMode` (set on success only: `TasksOnly`, `Catego
 - **Normal publication** (no E_ACCESSDENIED) ignores it entirely: same entries, order and COM calls; it is never merged into ordinary Tasks and never switches the call to Tasks-only.
 - **First category denied**: the current session is reused (no `AbortList`, no second `BeginList`, no retry planner call); the removed list already read is applied. **A later category denied**: `AbortList` must succeed, then `BeginList` again, the removed list is re-read and re-classified, and the planner is called with `JumpListPlanPhase.PrivacyFallbackRetry`. Categories are not re-appended and nothing is committed in between.
 - **Re-planning**: the definition adopted for that session decides. A retry planner that returns a definition without `PrivacyFallbackEntries` gets the existing (unspecified) behaviour; the initial plan's list is not reused. With `ApplyAsync` (no planner) the definition's own value is used in both paths.
-- **Exclusion and separators**: keyed entries (`JumpListEntry.ForKeyedTask`, Key of a destination or `MatchOnly`) whose Key is excluded are dropped (also keys that exist only in the full fallback); then leading, trailing and consecutive separators are removed. Order is kept, nothing is added or reordered, and `AutoSeparateTasksFallback` does not apply. Duplicate commands are not newly restricted; at most 100 tasks (separators excluded) as for ordinary Tasks.
+- **Exclusion and separators**: keyed entries (`JumpListEntry.ForKeyedTask`, Key of a destination or `MatchOnly`) whose Key is excluded are dropped from a complete or per-category fallback list (also keys that exist only in the full fallback; ordinary `Entries` only with the unreleased `ApplyTaskEntryExclusion`, see below); then leading, trailing and consecutive separators are removed. Order is kept, nothing is added or reordered, and `AutoSeparateTasksFallback` does not apply. Duplicate commands are not newly restricted; at most 100 tasks (separators excluded) as for ordinary Tasks.
 - **`CommittedTasks`** (`IReadOnlyList<JumpListEntry>?`): non-null only when `Status == Success`, i.e. `CommitList` succeeded. It is the list given to `AddUserTasks` after planning, exclusion, normalization and fallback (separators included). A non-null empty list means a successful commit with no Tasks. `null` means not determined (validation/begin/plan/add-tasks failure, `AbortFailed`, pending removals, `CommitFailed`, unknown state, cancellation): do not treat it as the Shell's content. It is an immutable snapshot, never the requested `Entries`. It is what the library committed, **not** proof of what Explorer displays: `VisuallyConfirmed` stays `false`. `RequestedTaskCount` is unchanged. After a failed or unknown commit the library never re-issues or commits again.
 
 ```csharp
@@ -105,6 +105,35 @@ if (result.Succeeded)
 - **Removal tracking:** while the privacy setting was restricting the list, `ReadRemoved` returned 0 in this environment. Deleted entries stayed excluded from the fallback because the application had persisted the exclusion keys read **before** the restriction. Do not assume the OS returns removal history while restricted; keep the existing removal tracking and persistence contract. With `BeginListSlots = 10`, a 12-entry list including separators was displayed; this is an observation, not a general Tasks display limit.
 
 **Compatibility note:** relative to the published `0.2.0-preview.2`, no existing public signature was removed or changed. `JumpListApplyResult` is a `record` with compiler-generated members, so `CommittedTasks` also takes part in value equality, `GetHashCode` and `ToString` (like the other collection properties, list members compare by reference). Additive API compatibility is not the same as an unchanged result type.
+
+### Re-publishing committed Tasks as ordinary entries (unreleased; after `0.2.0-preview.3`)
+
+**Not in `0.2.0-preview.3`.** `JumpListDefinition.ApplyTaskEntryExclusion` (default `false`) and `WithTaskEntryExclusion(bool)` are development-only additions for the next version.
+
+- **Default `false`** keeps the `0.2.0-preview.3` behaviour exactly: ordinary `Entries` are published as given. Keys are kept (and reported in `CommittedTasks`) but do not exclude anything; separators are not changed.
+- **`true`** applies to the ordinary entries that are actually published the same two steps a complete fallback list already gets: entries made with `JumpListEntry.ForKeyedTask` whose Key is in `ExcludedDestinationKeys` are dropped, then leading, trailing and consecutive separators are removed. Keyless entries are never dropped; order and launch attributes are kept. With no excluded Keys (or no tracking) only the separator normalization applies. It does not relax any validation.
+- **Scope:** Tasks-only publication, ordinary Tasks of a normally published category list, and the ordinary part of the existing per-category `TasksFallback` session. A selected `PrivacyFallbackEntries` list is published as before (always excluded and normalized) whatever this flag says, and ordinary entries are never mixed into it. A planner's returned definition decides for its own session (`Initial` and `PrivacyFallbackRetry` independently).
+- **Keys are logical identifiers owned by your application.** The library does not store them in the Shell. This option adds **no** removal tracking for ordinary Tasks: Windows may not report removals of Tasks, and the removed-destination list is still matched only against category destinations and `MatchOnly` (existing rules, `RemovedDestinationsPending` contract unchanged: persist, then Apply again; nothing is committed while pending). Persisting `ExcludedDestinationKeys` is the application's responsibility.
+- **All excluded:** the transaction still commits without `AddUserTasks`; `CommittedTasks` is a non-null empty list.
+- `CommittedTasks` is what the library committed, not what Explorer shows (`VisuallyConfirmed` stays `false`).
+
+```csharp
+// 1-2. a complete fallback list succeeded; keep what was committed
+var committed = firstResult.CommittedTasks!;
+// 3. the application saves it (its own format) and reads it back as ordered items: separator | key? + JumpTaskDefinition
+// 4. rebuild ordinary entries without a category, using only public factories
+var rebuilt = saved.Select(i => i.IsSeparator ? JumpListEntry.Separator()
+    : i.Key is { } k ? JumpListEntry.ForKeyedTask(k, i.Task) : JumpListEntry.ForTask(i.Task)).ToArray();
+// 5-6. opt in; persisted exclusion keys and the former identities (MatchOnly) that Windows may still report
+var tracking = new JumpRemovedDestinationTracking { ExcludedDestinationKeys = persistedKeys, MatchOnly = formerIdentities };
+var replay = JumpListDefinition.FromEntries(appId, rebuilt, category: null, tracking).WithTaskEntryExclusion(true);
+// 7. ApplyAsync(replay), or ApplyPlannedAsync(candidates, ctx => replay)
+var result = await publisher.ApplyAsync(replay);
+// 8. Pending: persist the Matched keys (not AlreadyExcluded), add them to persistedKeys, rebuild and Apply again
+if (result.Status == JumpListApplyStatus.RemovedDestinationsPending) { /* persist, then repeat 6-7 */ }
+// 9. on success the new snapshot
+else if (result.Succeeded) { var now = result.CommittedTasks!; }
+```
 
 ### Choosing items from the BeginList slot count
 

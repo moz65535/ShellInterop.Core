@@ -266,6 +266,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
         var diagnostics = new List<string>();
         var categories = definition.Categories.Select(c => c!).ToArray();
         bool autoSeparate = definition.AutoSeparateTasksFallback;   // re-read from every adopted plan
+        bool excludeTaskEntries = definition.ApplyTaskEntryExclusion;   // re-read from every adopted plan
         var tracking = definition.RemovedDestinationTracking;   // always the candidates' tracking, even after planning
         uint? slots = null;                                       // pcMinSlots of the last successful BeginList
         IReadOnlyList<RemovedDestination> removed = [];
@@ -374,6 +375,11 @@ public sealed class JumpListPublisher : IJumpListPublisher
                 return removedStop;
             }
 
+            // The ordinary entries of the adopted definition: as given, or (opt-in) through the same Key exclusion and separator
+            // normalization the complete fallback list gets. Never mutates the caller's collections.
+            List<JumpListEntry> BuildOrdinaryEntries()
+                => excludeTaskEntries ? BuildFallbackBlock(entries, excluded) : entries.ToList();
+
             // Asks the caller's planner (if any) what to publish for the CURRENT session, using that session's own slot count.
             // Returns the aborted result when the session must stop, or null when the plan was adopted (or there is no planner).
             JumpListApplyResult? Plan(JumpListPlanPhase phase)
@@ -428,6 +434,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
                 taskCount = planned.Tasks.Count;
                 categories = planned.Categories.Select(c => c!).ToArray();
                 autoSeparate = planned.AutoSeparateTasksFallback;
+                excludeTaskEntries = planned.ApplyTaskEntryExclusion;
                 fullFallback = planned.PrivacyFallbackEntries;
                 return null;
             }
@@ -437,7 +444,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
                 return planStop;
             }
 
-            finalEntries = entries.ToList();
+            finalEntries = BuildOrdinaryEntries();
             // Categories keep the caller's order; a category whose destinations are all excluded is never appended.
             List<(JumpCategoryDefinition Category, JumpDestinationDefinition[] Shown)> BuildPlans() => categories
                 .Select(c => (Category: c, Shown: c.Destinations.Where(d => !excluded.Contains(d.Key)).ToArray()))
@@ -520,7 +527,7 @@ public sealed class JumpListPublisher : IJumpListPublisher
                         return retryPlanStop;
                     }
 
-                    finalEntries = entries.ToList();
+                    finalEntries = BuildOrdinaryEntries();
                     plans = BuildPlans();
                 }
 

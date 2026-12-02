@@ -41,12 +41,18 @@ public sealed class JumpListEntry
     public JumpTaskDefinition? Task { get; }
     public bool IsSeparator { get; }
 
-    /// <summary>Only meaningful for <see cref="JumpCategoryDefinition.TasksFallback"/>: the destination Key this entry stands for, so an excluded Key is never revived.</summary>
+    /// <summary>
+    /// Optional logical identifier chosen by the caller (not stored in the Shell). While the Key is in
+    /// <see cref="JumpRemovedDestinationTracking.ExcludedDestinationKeys"/> the entry is dropped from
+    /// <see cref="JumpCategoryDefinition.TasksFallback"/>, from <see cref="JumpListDefinition.PrivacyFallbackEntries"/>, and from the
+    /// ordinary <see cref="JumpListDefinition.Entries"/> only when <see cref="JumpListDefinition.ApplyTaskEntryExclusion"/> is true.
+    /// Otherwise the Key is only kept (it appears in <see cref="JumpListApplyResult.CommittedTasks"/>) and does not exclude ordinary entries.
+    /// </summary>
     public string? Key { get; }
 
     public static JumpListEntry ForTask(JumpTaskDefinition task) => new(task ?? throw new ArgumentNullException(nameof(task)), false);
 
-    /// <summary>A fallback task bound to a destination Key (see <see cref="Key"/>).</summary>
+    /// <summary>A task bound to a caller-owned logical Key (see <see cref="Key"/>).</summary>
     public static JumpListEntry ForKeyedTask(string key, JumpTaskDefinition task)
         => new(task ?? throw new ArgumentNullException(nameof(task)), false, key ?? throw new ArgumentNullException(nameof(key)));
 
@@ -126,7 +132,27 @@ public sealed class JumpListDefinition
     /// <summary>Returns a copy with <see cref="AutoSeparateTasksFallback"/> set; the original is unchanged.</summary>
     public JumpListDefinition WithAutoSeparateTasksFallback(bool enabled)
         => new(AppUserModelId, Entries.ToArray(), Categories.ToArray(), RemovedDestinationTracking, PrivacyFallbackEntries?.ToArray())
-        { AutoSeparateTasksFallback = enabled };
+        { AutoSeparateTasksFallback = enabled, ApplyTaskEntryExclusion = ApplyTaskEntryExclusion };
+
+    /// <summary>
+    /// UNRELEASED (development; not part of 0.2.0-preview.3). Opt-in, default <c>false</c>. When <c>true</c>, the ordinary
+    /// <see cref="Entries"/> that are actually published (no category, the normal category publication, and the ordinary part of
+    /// the existing per-category <see cref="JumpCategoryDefinition.TasksFallback"/> session) get the same two steps the
+    /// complete-replacement list (<see cref="PrivacyFallbackEntries"/>) already gets: entries made with
+    /// <see cref="JumpListEntry.ForKeyedTask"/> whose Key is in <see cref="JumpRemovedDestinationTracking.ExcludedDestinationKeys"/>
+    /// are dropped, then leading, trailing and consecutive separators are removed. Keyless entries are never dropped; order and launch
+    /// attributes are kept. Without tracking there are no excluded Keys, so only the separator normalization applies.
+    /// When <c>false</c> the ordinary entries are published exactly as given (Keys are kept but not used to exclude, separators are not changed).
+    /// A selected <see cref="PrivacyFallbackEntries"/> list is unaffected by this flag. The Key is a logical identifier owned by the caller:
+    /// it is not stored in the Shell, this option adds no removal tracking for ordinary Tasks, and the caller persists the excluded
+    /// Keys. A planner's returned definition decides for its own session (Initial and PrivacyFallbackRetry independently).
+    /// </summary>
+    public bool ApplyTaskEntryExclusion { get; private init; }
+
+    /// <summary>Returns a copy with <see cref="ApplyTaskEntryExclusion"/> set; the original is unchanged. UNRELEASED (development).</summary>
+    public JumpListDefinition WithTaskEntryExclusion(bool enabled)
+        => new(AppUserModelId, Entries.ToArray(), Categories.ToArray(), RemovedDestinationTracking, PrivacyFallbackEntries?.ToArray())
+        { AutoSeparateTasksFallback = AutoSeparateTasksFallback, ApplyTaskEntryExclusion = enabled };
 
     /// <summary>
     /// UNRELEASED (development; not part of the published 0.2.0-preview.2). An optional, complete, ordered replacement for the
@@ -148,7 +174,7 @@ public sealed class JumpListDefinition
     /// </summary>
     public JumpListDefinition WithPrivacyFallbackEntries(IEnumerable<JumpListEntry?>? entries)
         => new(AppUserModelId, Entries.ToArray(), Categories.ToArray(), RemovedDestinationTracking, entries?.ToArray())
-        { AutoSeparateTasksFallback = AutoSeparateTasksFallback };
+        { AutoSeparateTasksFallback = AutoSeparateTasksFallback, ApplyTaskEntryExclusion = ApplyTaskEntryExclusion };
 
     /// <summary>The custom categories in display order (read-only snapshot). Empty = Tasks only. This is the canonical set.</summary>
     public IReadOnlyList<JumpCategoryDefinition?> Categories { get; }
@@ -367,7 +393,7 @@ public sealed record JumpListPlanContext
     /// <summary>Classified removed destinations of this session (empty when tracking is off). Pending/unidentifiable removals never reach the planner: the session is aborted before.</summary>
     public IReadOnlyList<RemovedDestination> RemovedDestinations { get; init; } = [];
 
-    /// <summary>Keys already persisted as user-removed (from the candidate definition's tracking). They are filtered out of the plan again by the publisher.</summary>
+    /// <summary>Keys already persisted as user-removed (from the candidate definition's tracking). The publisher applies them to category destinations, category/complete fallback lists, and the ordinary entries only when the adopted definition has <see cref="JumpListDefinition.ApplyTaskEntryExclusion"/> set.</summary>
     public IReadOnlyCollection<string> ExcludedDestinationKeys { get; init; } = [];
 }
 
@@ -439,8 +465,10 @@ public sealed record JumpListApplyResult
 
     /// <summary>
     /// UNRELEASED (development). The ordered Tasks (tasks and separators) the library handed to AddUserTasks in the session whose
-    /// CommitList succeeded: after the adopted/re-planned definition, removed-destination exclusion, separator normalization and
-    /// any privacy fallback. <c>null</c> = not determined (Status is not Success: nothing was committed, or the outcome is
+    /// CommitList succeeded: after the adopted/re-planned definition, any privacy fallback, and the exclusion/separator
+    /// normalization that applied (always for a complete fallback list; for ordinary entries only with
+    /// <see cref="JumpListDefinition.ApplyTaskEntryExclusion"/>). It can be saved and rebuilt into ordinary entries with
+    /// <see cref="JumpListEntry.ForKeyedTask"/>/<see cref="JumpListEntry.ForTask"/>/<see cref="JumpListEntry.Separator"/>. <c>null</c> = not determined (Status is not Success: nothing was committed, or the outcome is
     /// unknown); a non-null empty list = the commit succeeded with no Tasks. Immutable snapshot; never the requested Entries.
     /// It describes what the library committed, not what Explorer shows (see <see cref="VisuallyConfirmed"/>).
     /// </summary>

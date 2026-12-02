@@ -197,6 +197,10 @@ Windows App SDK の通知コンポーネントには依存していません。�
 
 `JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries`（`E_ACCESSDENIED` のときだけ使う Tasks 全体の順序付き完全代替列。未指定・非空・明示的な空は区別されます）と `JumpListApplyResult.CommittedTasks`（ライブラリが Commit した Tasks。確定不能なら `null`。Explorer の実表示の証明ではありません）が追加されました。追加のみで、既存のシグネチャ・enum 値・コンストラクターは変わりません（結果型は `record` のため、新しいプロパティはコンパイラ生成の等価比較・`GetHashCode`・`ToString` の対象になります）。実 Shell: ソースの開発版（nupkg そのものではなく、pack したパッケージでの実 Shell 確認は未実施）で、通常発行、最初のカテゴリの `E_ACCESSDENIED`、完全代替、明示的な空の列、従来フォールバックを確認しました。後続カテゴリの拒否は実 Shell 未検証（Fake テストのみ）です。契約と例は [docs/ja/JUMPLIST.md](docs/ja/JUMPLIST.md) を参照してください。
 
+### 未公開（`0.2.0-preview.3` の次期版）
+
+`JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）/ `WithTaskEntryExclusion(bool)`: 通常 `Entries` に対する Key 除外と区切り線正規化のオプトインです。`CommittedTasks` から得た Tasks をカテゴリなしで再発行できます。`0.2.0-preview.3` では使えず、既定動作は変わらず、通常 Tasks の削除追跡は追加されません。除外 Key の永続管理は利用側の責務で、Explorer の表示は保証しません。詳細は `docs/ja/JUMPLIST.md`。
+
 ### JumpList `0.2.0-preview.2` の変更（公開済み）
 
 BeginList のスロット数に応じた計画（`ApplyPlannedAsync`、`JumpListPlanner`、`JumpListPlanContext.BeginListSlots`、フェーズ `Initial` / `PrivacyFallbackRetry`、`PlanFailed` / `PlanGeneration`）、`AutoSeparateTasksFallback`（既定 `true`）と `WithAutoSeparateTasksFallback(false)`（明示した区切り線は常に維持）、フォールバックタスクの同一コマンド拒否の撤去。詳細は [docs/ja/JUMPLIST.md](docs/ja/JUMPLIST.md) を参照してください。`BeginListSlots` は Explorer の実際の表示件数を保証しません。planner は専用 STA 上で同期実行され、再 BeginList 時には新しい情報で再計画します。`ApplyAsync` は維持され、公開済みの `JumpListApplyStatus` の整数値も変わりません（`PlanFailed` = 14）が、`IJumpListPublisher` に `ApplyPlannedAsync` が追加されたため、外部実装やモックに影響する可能性があります。完全な後方互換性は保証しません。Core 0.2.0-preview.2 に API 変更はなく、PDB パス正規化のみです。
