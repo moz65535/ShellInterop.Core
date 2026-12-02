@@ -4,7 +4,7 @@
 この文書は同じ内容を日本語で読めるようにしたもので、新しい仕様や保証を加えるものではありません。食い違いがあれば、英語版・ソース・README の Verification status を確認してください。
 基本的な使い方（Avalonia のサンプル、終了処理）は [../USAGE-AVALONIA.md](../USAGE-AVALONIA.md) にあります。
 
-`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 も公開済みです（2026-12-01 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
+`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 も公開済みです（2026-12-01 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。0.2.0-preview.4 は公開準備中で、未公開です。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
 
 ## 1. できること・できないこと
 
@@ -79,9 +79,9 @@ await publisher.ApplyAsync(definition);
 
 **互換性の注意:** 公開済み `0.2.0-preview.2` と比べ、既存の公開シグネチャの削除・変更はありません。ただし `JumpListApplyResult` は `record`（コンパイラ生成メンバー）のため、`CommittedTasks` も値等価性・`GetHashCode`・`ToString` の対象に加わります（他のコレクションと同様、リスト要素は参照で比較されます）。API の追加互換性と、既存の結果型の振る舞いが完全に不変であることは別です。
 
-### 確定済み Tasks を通常 Entries として再発行する（未公開・`0.2.0-preview.3` の次期版向け）
+### 確定済み Tasks を通常 Entries として再発行する（0.2.0-preview.4 で追加。0.2.0-preview.3 には含まれません）
 
-**`0.2.0-preview.3` では使えません。** `JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）と `WithTaskEntryExclusion(bool)` は次期版向けの開発中の追加です。
+**この版（`0.2.0-preview.4`）のパッケージに含まれます。公開済みの `0.2.0-preview.3` には含まれません。** `JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）と `WithTaskEntryExclusion(bool)` は追加のみの変更です。
 
 - **既定 `false`** は `0.2.0-preview.3` と同じ動作です。通常 `Entries` は指定どおりに発行され、Key は保持（`CommittedTasks` にも含む）されますが除外には使われず、区切り線も変更しません。
 - **`true`** は、実際に発行対象となった通常 Entries に、完全代替列と同じ 2 処理を適用します。`ForKeyedTask` の Key が `ExcludedDestinationKeys` にある項目を除き、先頭・末尾・連続の区切り線を取り除きます。Key なしの項目は除外されず、順序と起動属性は維持されます。除外 Key が空（または tracking なし）なら区切り線の正規化だけです。入力検証は緩和しません。
@@ -89,6 +89,7 @@ await publisher.ApplyAsync(definition);
 - **Key はアプリ側が持つ論理識別子**で、Shell には保存されません。このオプションは通常 Tasks の削除追跡を**追加しません**。Windows が Tasks の削除を返すとは限らず、削除一覧の照合は従来どおりカテゴリ宛先と `MatchOnly` だけです（`RemovedDestinationsPending` の契約も同じで、保存してから再 Apply、Pending 中は Commit しません）。`ExcludedDestinationKeys` の永続管理は利用側の責務です。
 - **全除外:** `AddUserTasks` なしで Commit し、`CommittedTasks` は非 null の空列になります。
 - `CommittedTasks` はライブラリが Commit した列で、Explorer の実表示は保証しません（`VisuallyConfirmed` は常に `false`）。
+- **検証範囲:** Release の自動テスト 286 件が成功しています。ソースの開発ビルド（nupkg ではありません）で、実 Shell 上の次を確認しました: 完全代替列、保存と再起動後の復旧、保存済み除外 Key と区切り線の正規化、全除外時の空列 Commit、フラグ `false` での従来動作の維持、実 Windows の削除情報による `MatchOnly` / `RemovedDestinationsPending`。後続カテゴリの拒否と Retry（G07）は実 Shell では未検証（Fake テストのみ）、`AddUserTasks` の入力は件数のみ独立に実測し、nupkg を使った実 Shell 検証は行っていません。通常 Tasks の削除を Windows が返すとは保証しません。
 
 最小の流れ（C# の例は英語版 `docs/JUMPLIST-PACKAGE-README.md` を参照）: ① 完全代替の発行に成功 → ② `CommittedTasks` を取得 → ③ アプリが保存・読み戻し → ④ `ForTask` / `ForKeyedTask` / `Separator` でカテゴリなしの通常 Entries を再構築 → ⑤ `WithTaskEntryExclusion(true)` → ⑥ 保存済み除外 Key と必要な `MatchOnly` を tracking に設定 → ⑦ `ApplyAsync` または `ApplyPlannedAsync` → ⑧ Pending なら Matched の Key を永続化して再 Apply → ⑨ 成功時の `CommittedTasks` を取得。
 

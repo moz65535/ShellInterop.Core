@@ -186,9 +186,11 @@ Published on NuGet.org on 2026-12-01 (JST) ([NuGet](https://www.nuget.org/packag
 
 `JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries` (a complete, ordered replacement Tasks list used only on `E_ACCESSDENIED`; unspecified / non-empty / explicitly empty are distinct) and `JumpListApplyResult.CommittedTasks` (the Tasks the library committed; `null` when not determined; not proof of what Explorer displays). Additive only; no existing signature, enum value or constructor changed (the result type is a `record`, so the new property joins its compiler-generated equality, `GetHashCode` and `ToString`). Real Shell: verified on a development build of the source (not the nupkg itself; no packed package has been used for a real-Shell check) for normal publication, first-category `E_ACCESSDENIED`, complete fallback, explicit empty list and the legacy fallback; a later-category denial was NOT tested on a real Shell (Fake tests only). Contract and example: [the package README](docs/JUMPLIST-PACKAGE-README.md) (section "Complete privacy-fallback Tasks and committed Tasks").
 
-### Unreleased (after `0.2.0-preview.3`)
+### JumpList `0.2.0-preview.4` (release preparation; NOT yet published)
 
-`JumpListDefinition.ApplyTaskEntryExclusion` (default `false`) / `WithTaskEntryExclusion(bool)`: opt-in Key exclusion and separator normalization for ordinary `Entries`, so Tasks taken from `CommittedTasks` can be re-published without a category. Not available in `0.2.0-preview.3`; default behaviour is unchanged; no new removal tracking for ordinary Tasks; the caller persists the excluded Keys; Explorer display is not guaranteed. See `docs/JUMPLIST-PACKAGE-README.md`.
+`0.2.0-preview.4` has not been packed, tagged or published; the latest published JumpList is `0.2.0-preview.3`. Core `0.2.0-preview.2` and Notifications `0.1.0-preview.2` are unchanged, and the minimum dependency stays `ShellInterop.Core >= 0.2.0-preview.2`. When published, the package will include:
+
+`JumpListDefinition.ApplyTaskEntryExclusion` (default `false`) / `WithTaskEntryExclusion(bool)`: opt-in Key exclusion and separator normalization for ordinary `Entries`, so Tasks taken from `CommittedTasks` can be re-published without a category. Not available in the published `0.2.0-preview.3`; default behaviour is unchanged; no new removal tracking for ordinary Tasks; the caller persists the excluded Keys; Explorer display is not guaranteed. See `docs/JUMPLIST-PACKAGE-README.md`.
 
 ### Changes in JumpList `0.2.0-preview.2` (published)
 
@@ -291,6 +293,6 @@ are redistributed, and none of this is legal advice or a clearance.
 
 - Custom categories may have a separately editable display name, initially copied from the group name, with an explicit copy-from-group action; renaming the group does not overwrite it.
 
-Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current source versions (JumpList `0.2.0-preview.3`, Core `0.2.0-preview.2`) pack. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
+Packing the JumpList project with the old `0.1.0-preview.1` version remains blocked by a guard (the old Core lacks the split internals); the current source versions (JumpList `0.2.0-preview.4`, Core `0.2.0-preview.2`) pack. For local tests of other versions, pass the same `-p:Version=...` to both projects and do not publish it.
 
 `JumpListEntry` is an API input model, not a persistence format; persist application data separately and reconstruct entries with the factories.

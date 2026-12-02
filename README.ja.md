@@ -38,7 +38,7 @@ dotnet test ShellInterop.Core.sln -c Release
 
 NuGet パッケージ ID は `ShellInterop.Core`、`ShellInterop.JumpList`、`ShellInterop.Notifications` で、現在の公開版は Core 0.2.0-preview.2（[NuGet](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.2)、GitHub Prerelease [`core/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/core/v0.2.0-preview.2)）と JumpList 0.2.0-preview.3（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.3)、GitHub Prerelease [`jumplist/v0.2.0-preview.3`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.3)）です。先行の JumpList 0.2.0-preview.2（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.2)、[`jumplist/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.2)）も引き続き公開されています。JumpList 0.2.0-preview.2 と 0.2.0-preview.3 の NuGet 依存は最小バージョン指定の `ShellInterop.Core >= 0.2.0-preview.2` で、完全一致の固定ではありません。`ShellInterop.Notifications` は独立パッケージで、0.1.0-preview.2 を公開済みです（[NuGet](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.2)。GitHub Prerelease は [`notifications/v0.1.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.2)）。パッケージ用 README と LICENSE を同梱します。最初の 3 つの版（Core 0.2.0-preview.1、JumpList 0.2.0-preview.1、Notifications 0.1.0-preview.1）は 2026-11-15 に NuGet.org でプレリリース版として公開済みです（[Core](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.1)、[JumpList](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.1)、[Notifications](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.1)）。公式フィードからの restore と最小 Consumer の Release ビルドも成功しています（SHELL-NUGET-05）。それ以前は隔離環境でローカル pack を確認していました。NuGet パッケージの公開は法的承認ではなく、公開と、それを使うアプリの配布は別の問題です。
 
-JumpList プロジェクトを旧 0.1.0-preview.1 のまま pack することはガードで止めてあります（古い Core には分割後に必要な内部型がないため）。現在のソース上の版（JumpList 0.2.0-preview.3、Core 0.2.0-preview.2）は pack できます。他の版をローカル試験する場合は両プロジェクトに同じ `-p:Version=...` を渡し、その試験版は公開しないでください。
+JumpList プロジェクトを旧 0.1.0-preview.1 のまま pack することはガードで止めてあります（古い Core には分割後に必要な内部型がないため）。現在のソース上の版（JumpList 0.2.0-preview.4、Core 0.2.0-preview.2）は pack できます。他の版をローカル試験する場合は両プロジェクトに同じ `-p:Version=...` を渡し、その試験版は公開しないでください。
 
 旧 `ShellInterop.Core` はジャンプリスト API を含んでいました。分割で公開型は `ShellInterop.JumpList` アセンブリに移りましたが、名前空間 `ShellInterop.Core.JumpLists` とメソッドシグネチャは変わりません。移行時は `ShellInterop.JumpList`（と、`ProcessAppIdentity` を使うなら Core）への参照を追加して再ビルドします。型フォワーダーはなく、コンパイル済みの既存利用側とのバイナリ互換は保証しません。
 
@@ -197,9 +197,11 @@ Windows App SDK の通知コンポーネントには依存していません。�
 
 `JumpListDefinition.PrivacyFallbackEntries` / `WithPrivacyFallbackEntries`（`E_ACCESSDENIED` のときだけ使う Tasks 全体の順序付き完全代替列。未指定・非空・明示的な空は区別されます）と `JumpListApplyResult.CommittedTasks`（ライブラリが Commit した Tasks。確定不能なら `null`。Explorer の実表示の証明ではありません）が追加されました。追加のみで、既存のシグネチャ・enum 値・コンストラクターは変わりません（結果型は `record` のため、新しいプロパティはコンパイラ生成の等価比較・`GetHashCode`・`ToString` の対象になります）。実 Shell: ソースの開発版（nupkg そのものではなく、pack したパッケージでの実 Shell 確認は未実施）で、通常発行、最初のカテゴリの `E_ACCESSDENIED`、完全代替、明示的な空の列、従来フォールバックを確認しました。後続カテゴリの拒否は実 Shell 未検証（Fake テストのみ）です。契約と例は [docs/ja/JUMPLIST.md](docs/ja/JUMPLIST.md) を参照してください。
 
-### 未公開（`0.2.0-preview.3` の次期版）
+### JumpList `0.2.0-preview.4`（公開準備中・未公開）
 
-`JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）/ `WithTaskEntryExclusion(bool)`: 通常 `Entries` に対する Key 除外と区切り線正規化のオプトインです。`CommittedTasks` から得た Tasks をカテゴリなしで再発行できます。`0.2.0-preview.3` では使えず、既定動作は変わらず、通常 Tasks の削除追跡は追加されません。除外 Key の永続管理は利用側の責務で、Explorer の表示は保証しません。詳細は `docs/ja/JUMPLIST.md`。
+`0.2.0-preview.4` は pack・タグ作成・公開をしていません。公開済みの最新の JumpList は `0.2.0-preview.3` です。Core 0.2.0-preview.2 と Notifications 0.1.0-preview.2 は変更なく、最小バージョン `ShellInterop.Core >= 0.2.0-preview.2` への依存も維持します。公開された場合、パッケージには次が含まれます。
+
+`JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）/ `WithTaskEntryExclusion(bool)`: 通常 `Entries` に対する Key 除外と区切り線正規化のオプトインです。`CommittedTasks` から得た Tasks をカテゴリなしで再発行できます。公開済みの `0.2.0-preview.3` では使えず、既定動作は変わらず、通常 Tasks の削除追跡は追加されません。除外 Key の永続管理は利用側の責務で、Explorer の表示は保証しません。詳細は `docs/ja/JUMPLIST.md`。
 
 ### JumpList `0.2.0-preview.2` の変更（公開済み）
 

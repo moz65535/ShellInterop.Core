@@ -48,6 +48,14 @@ Published versions are never re-packed or replaced. Packages built for local ver
 
 The pack-source commit above is distinct from later documentation-only commits on `main` (including the one that recorded this publication). The tag stays on the pack-source commit and is never moved to a later documentation commit.
 
+## Release in preparation (NOT published)
+
+| Package | Version | Status |
+|---|---|---|
+| `ShellInterop.JumpList` | `0.2.0-preview.4` | Release preparation only; not packed, tagged, published on NuGet.org or released on GitHub. Adds `JumpListDefinition.ApplyTaskEntryExclusion` / `WithTaskEntryExclusion(bool)` (additive; default `false`). Keeps the minimum dependency `ShellInterop.Core >= 0.2.0-preview.2`. |
+| `ShellInterop.Core` | `0.2.0-preview.2` | Unchanged (published). |
+| `ShellInterop.Notifications` | `0.1.0-preview.2` | Unchanged (published). |
+
 ## Git tags and GitHub Releases
 
 Each published package version gets its own annotated Git tag, named `<package-slug>/v<PackageVersion>`:
