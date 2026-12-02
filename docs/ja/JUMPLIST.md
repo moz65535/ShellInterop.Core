@@ -4,7 +4,7 @@
 この文書は同じ内容を日本語で読めるようにしたもので、新しい仕様や保証を加えるものではありません。食い違いがあれば、英語版・ソース・README の Verification status を確認してください。
 基本的な使い方（Avalonia のサンプル、終了処理）は [../USAGE-AVALONIA.md](../USAGE-AVALONIA.md) にあります。
 
-`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 も公開済みです（2026-12-01 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。0.2.0-preview.4 は公開準備中で、未公開です。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
+`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 も公開済みです（2026-12-01 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。0.2.0-preview.4 も公開済みです（2026-12-02 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
 
 ## 1. できること・できないこと
 
@@ -79,9 +79,9 @@ await publisher.ApplyAsync(definition);
 
 **互換性の注意:** 公開済み `0.2.0-preview.2` と比べ、既存の公開シグネチャの削除・変更はありません。ただし `JumpListApplyResult` は `record`（コンパイラ生成メンバー）のため、`CommittedTasks` も値等価性・`GetHashCode`・`ToString` の対象に加わります（他のコレクションと同様、リスト要素は参照で比較されます）。API の追加互換性と、既存の結果型の振る舞いが完全に不変であることは別です。
 
-### 確定済み Tasks を通常 Entries として再発行する（0.2.0-preview.4 で追加。0.2.0-preview.3 には含まれません）
+### 確定済み Tasks を通常 Entries として再発行する（0.2.0-preview.4 で追加・公開済み。0.2.0-preview.3 には含まれません）
 
-**この版（`0.2.0-preview.4`）のパッケージに含まれます。公開済みの `0.2.0-preview.3` には含まれません。** `JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）と `WithTaskEntryExclusion(bool)` は追加のみの変更です。
+**`0.2.0-preview.4` 以降のパッケージに含まれます（2026-12-02 JST に NuGet.org で公開済み）。`0.2.0-preview.3` には含まれません。** `JumpListDefinition.ApplyTaskEntryExclusion`（既定 `false`）と `WithTaskEntryExclusion(bool)` は追加のみの変更です。
 
 - **既定 `false`** は `0.2.0-preview.3` と同じ動作です。通常 `Entries` は指定どおりに発行され、Key は保持（`CommittedTasks` にも含む）されますが除外には使われず、区切り線も変更しません。
 - **`true`** は、実際に発行対象となった通常 Entries に、完全代替列と同じ 2 処理を適用します。`ForKeyedTask` の Key が `ExcludedDestinationKeys` にある項目を除き、先頭・末尾・連続の区切り線を取り除きます。Key なしの項目は除外されず、順序と起動属性は維持されます。除外 Key が空（または tracking なし）なら区切り線の正規化だけです。入力検証は緩和しません。
