@@ -4,7 +4,7 @@
 この文書は同じ内容を日本語で読めるようにしたもので、新しい仕様や保証を加えるものではありません。食い違いがあれば、英語版・ソース・README の Verification status を確認してください。
 基本的な使い方（Avalonia のサンプル、終了処理）は [../USAGE-AVALONIA.md](../USAGE-AVALONIA.md) にあります。
 
-`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 も公開済みです（2026-12-01 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。0.2.0-preview.4 も公開済みです（2026-12-02 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
+`ShellInterop.JumpList` は Windows 専用（`net10.0-windows`）のジャンプリスト公開ライブラリで、`ShellInterop.Core` に依存します。分割版（0.2.0-preview.1）は 2026-11-15 に NuGet.org で公開済みです。0.2.0-preview.2 も公開済みです（`ShellInterop.Core` の最小バージョン `0.2.0-preview.2` に依存）。0.2.0-preview.3 も公開済みです（2026-12-01 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。0.2.0-preview.4 も公開済みです（2026-12-02 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持）。0.2.0-preview.5 も公開済みです（2026-12-03 JST、Core の最小バージョン `0.2.0-preview.2` への依存は維持。件数制限の定数の削除を含む破壊的変更あり）。古い Core 0.1.0-preview.1 は NuGet.org では公開しておらず、置き換えて使ってはいけません。名前空間は `ShellInterop.Core.JumpLists` のままですが、バイナリ互換は保証しません。
 
 ## 1. できること・できないこと
 
@@ -27,7 +27,7 @@ await publisher.ApplyAsync(definition);
 
 - `Entries` が順序付きの正式な入力で、`Tasks` はタスクだけを取り出した見え方です。入力はコピーされます。
 - このファクトリを使った場合、エラーの `TaskIndex` はエントリ位置（0 始まり）を指します。従来のタスクだけの呼び出しでは、これまでのインデックスのままです。
-- `RequestedTaskCount` には区切り線は含まれません。公開済みの `0.2.0-preview.4` は Tasks が 100 件を超えると拒否しますが、次回リリース候補の `0.2.0-preview.5` ではライブラリ独自の件数制限はありません（下記「破壊的変更」）。
+- `RequestedTaskCount` には区切り線は含まれません。公開済みの `0.2.0-preview.4` は Tasks が 100 件を超えると拒否しますが、公開済みの `0.2.0-preview.5` ではライブラリ独自の件数制限はありません（下記「破壊的変更」）。
 - Tasks が空の場合は従来どおりの動作です。区切り線だけの入力は Shell にそのまま渡されます。
 - ライブラリは先頭・末尾・連続する区切り線を正規化しません。Windows が先頭・末尾を無視し、連続する区切り線の一方を抑止します。
 - `BeginList` の最小スロット数は、区切り線とヘッダーの合計が 4 件までなら数に含まれません。それを超えると、表示される宛先に影響することがあります。ライブラリはその数に合わせた切り詰めをしません。
@@ -95,11 +95,13 @@ await publisher.ApplyAsync(definition);
 
 `JumpListEntry` は API の入力モデルで、永続化用の形式ではありません。アプリのデータは別に保存し、ファクトリで再構築してください。
 
-### 破壊的変更: 件数制限の撤廃（次回リリース候補 0.2.0-preview.5。公開済みの 0.2.0-preview.4 には含まれません）
+### 破壊的変更: 件数制限の撤廃（0.2.0-preview.5 で実施・公開済み。0.2.0-preview.4 には含まれません）
+
+`0.2.0-preview.5` は 2026-12-03 JST に NuGet.org で公開済みで、GitHub Prerelease は `jumplist/v0.2.0-preview.5` です。
 
 破壊的変更: 旧件数制限の定数 `ShellInterop.Core.JumpLists.JumpListValidator.MaxTasks`、`MaxDestinations`、`MaxMatchOnly`（いずれも `public const int`）を、ライブラリ独自の件数制限とともに削除しました。代替の定数・オプションはありません。これらの定数を参照しているコードは、ソースの修正と、ライブラリ独自の件数制限を前提にした旧来の想定の見直しが必要です。`const` だったため、`0.2.0-preview.4` に対してコンパイルしたコードには旧値が埋め込まれている可能性があり、再コンパイルが必要です。
 
-項目を受け付けるか、何を表示するかは引き続き Windows Shell の責務です。この変更は無制限の登録・表示を保証せず、Shell が受け付ける最大件数は調査していません。`BeginListSlots` は登録上限ではありません。検証コード `Tasks.TooMany`、`Category.TooMany`、`Tracking.TooManyMatchOnly` は返らなくなりました。文字列長などその他の入力検証は従来どおりです。何を表示するかの計画・項目の選択は利用側の責務です。フェイク Shell による自動テストのみで、実 Shell では確認していません（設計判断 SHELL-DD-001）。
+項目を受け付けるか、何を表示するかは引き続き Windows Shell の責務です。この変更は無制限の登録・表示を保証せず、Shell が受け付ける最大件数は調査していません。`BeginListSlots` は登録上限ではありません。検証コード `Tasks.TooMany`、`Category.TooMany`、`Tracking.TooManyMatchOnly` は返らなくなりました。文字列長などその他の入力検証は従来どおりです。何を表示するかの計画・項目の選択は利用側の責務です。フェイク Shell による自動テストのみで、公式 nupkg を含め実 Shell では確認していません（設計判断 SHELL-DD-001）。
 
 ## 0.2.0-preview.2 での変更（公開済み）
 

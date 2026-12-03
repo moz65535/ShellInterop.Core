@@ -13,7 +13,8 @@ Status values: `ACTIVE` (in force), `RETIRED_PENDING_REMOVAL` (retired, code sti
 | Scope | `ShellInterop.JumpList` |
 | Retired item | Library-imposed fixed item-count limits that had no basis in a Microsoft API contract and no technical need: 100 tasks (also applied to category and full fallback lists), 100 destinations per category, 1000 `MatchOnly` entries |
 | Retired constants | `ShellInterop.Core.JumpLists.JumpListValidator.MaxTasks`, `MaxDestinations`, `MaxMatchOnly` (all were `public const int`). Status: `RETIRED` (declarations and all code references removed) |
-| Target version | Next candidate `0.2.0-preview.5` (project version set for release preparation; not packed or published yet; the published version is `0.2.0-preview.4`, which still has the limits) |
+| Target version | `0.2.0-preview.5` (published; `0.2.0-preview.4` and earlier still have the limits) |
+| Release | Published on NuGet.org on 2026-12-03 (JST; 2026-12-02T16:55:15Z). Annotated tag `jumplist/v0.2.0-preview.5` (tag object `63df9053676498c5afce34994c3b09d0cd52873a`) points at the pack-source commit `3a97c88a5437ab790388068e3b6f652f8e15e081` (implementation commit `675cc9f128580c4ddb86e04e52d38dd0cb3e627d`). GitHub Prerelease created (no assets). The tag is never moved to a later documentation commit |
 | Work ID | SHELL-JL-COUNT-LIMIT-REMOVE01-REV01 |
 
 ### Decision
@@ -42,5 +43,6 @@ Do not reintroduce these limits or constants, in any form, because of public API
 
 ### Implementation and verification state
 
-- Implemented and committed for `0.2.0-preview.5` (commit subject: "feat(jumplist)!: remove library-imposed item count limits"; not packed, pushed or released at the time of recording).
-- Verified with the fake Shell and unit tests only (items beyond the former limits, MatchOnly beyond 1000, privacy fallback paths, failure injection). Not verified on a real Windows Shell; the Shell's maximum is not investigated.
+- Implemented and committed for `0.2.0-preview.5` (commit subject: "feat(jumplist)!: remove library-imposed item count limits"), officially published on NuGet.org, tagged (`jumplist/v0.2.0-preview.5`) and released as a GitHub Prerelease. The official package was verified after publication (signature, content identity, consumer restore and build); the public API difference from `0.2.0-preview.4` is the removal of the three approved constants only.
+- Verified with the fake Shell and unit tests only (items beyond the former limits, MatchOnly beyond 1000, privacy fallback paths, failure injection; Release suite of 295 tests passed). Not verified on a real Windows Shell, including with the official nupkg; the Shell's maximum is not investigated.
+- Remaining items (not resolved by publication): resource release under large real-COM lists is not verified; the Shell may reject or limit the display of large lists; the scan cost of very large `MatchOnly` input is not measured; the former G07 real-Shell check is NOT_TESTED (Fake PASS); behavior beyond the former limits is confirmed only within the Fake/Unit range; third-party SDK redistribution has not been reviewed legally.
