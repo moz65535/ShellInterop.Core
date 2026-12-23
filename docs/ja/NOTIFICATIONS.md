@@ -5,7 +5,7 @@
 
 `ShellInterop.Notifications` は、タイトルと本文の Toast を送り、AUMID を持つスタートメニューのショートカットがあるかを検査します。ショートカットやレジストリ値の作成・編集・修復・削除は **しません**。ショートカットは、`NotificationPublisherOptions.Aumid` と同じ AUMID を持つものを、アプリが自分の配備の一部として用意します。
 
-対象フレームワークは `net10.0-windows10.0.19041.0` で、Core / JumpList は参照しません。
+対象フレームワークは `net10.0-windows` で、Core / JumpList は参照しません。これは公開準備中の `0.1.0-preview.3` で、**まだ公開していません**。公開済みの `0.1.0-preview.2` 以前の対象は `net10.0-windows10.0.19041.0` です。Toast の送信には、実行時に Windows 10 以降が必要です（コンパイラは警告しません）。
 
 ## 1. 基本の使い方
 
@@ -31,7 +31,7 @@ Console.WriteLine($"registration={registration.State} setting={sent.Setting} sub
 
 ## 2. Silent
 
-`new NotificationDefinition("Title", "Body") { Silent = true }` とすると、Toast の XML に `<audio silent="true"/>` が付き、Windows に通知音を鳴らさないよう求めます。`false`（既定）なら XML は変わりません。`Silent` については、生成される Toast XML の内容を単体テストで確認していますが、それだけでは実際の無音動作を保証しません。**実機で実際に無音になるかは確認していません。**
+`new NotificationDefinition("Title", "Body") { Silent = true }` とすると、Toast の XML に `<audio silent="true"/>` が付き、Windows に通知音を鳴らさないよう求めます。`false`（既定）なら XML は変わりません。`Silent` については、生成される Toast XML の内容を単体テストで確認していますが、それだけでは実際の無音動作を保証しません。VM での 1 回の試験では、指定ありの再生レベルは 0、指定なしは 0 より大きい値でした。**人の耳では確認していません。**
 
 ## 3. LaunchUri（プロトコルによる起動）
 
@@ -84,22 +84,24 @@ README の「Verification status」が正です。要点だけ示します。
 | SHELL-NOTIF-07-D-VERIFY（CONDITIONAL_PASS） | `Silent` と `LaunchUri` を使う AI Usage Tracker を実 Windows 11 VM で検証。表示、残存、各状態からのクリック復帰、終了後のクリック起動、Windows App SDK モジュールなし、通知のオフ→オンの回復。ただしビルドに未コミットの変更が含まれていた |
 | SHELL-NOTIF-10（PASS） | コミット済みソースだけからの Release ZIP の再生成。Windows App SDK 通知への依存 0。静的・ビルドの結果で、実 Shell の結果ではない |
 | SHELL-NOTIF-10-VM-SMOKE（PASS、最小スモーク） | 上の新 ZIP を実 Windows 11 VM で、起動、Toast 実表示、最小化からのクリック復帰、引き継ぎ、旧 SDK モジュールのロード 0 を確認。1 アプリ・1 VM・1 回 |
+| AUT-WINDOWS-SDK-ELIMINATION-POC-01（PASS） | WinRT ABI を直接呼ぶ PoC を実 Windows 11 VM（Pro build 26300、x64、標準ユーザー）で `0.1.0-preview.2` と比較。表示、残存、クリック起動（送信元の終了後を含む）、ユーザー全体の通知のオフ→オンの読み取り、STA / MTA / スレッドプール、反復送信、失敗時の結果を確認。アプリ単位の切り替えは、新旧が同じ値を返すことだけを確認した（切り替えへの追従は未確認。オフにした直後は新旧とも `Enabled` だった）。違いは、内容が大きすぎるときの `FailureReason` の文言だけ（HRESULT は同じ） |
+| SHELL-NOTIFICATIONS-WINRT-ABI-IMPL-01 | 上の PoC の正式実装。ビルド・単体テスト・パッケージの確認だけで、実 Shell では動かしていない。実装作業でメソッド本体を、独立レビュー（SHELL-NOTIFICATIONS-WINRT-ABI-REVIEW-01）で残りのメタデータ（`calli` の署名、P/Invoke の定義、型のレイアウト、IID など）を PoC の DLL と比べ、違いは説明文と版の属性だけだった |
 
-**未検証:** `Silent` の実聴、通知の失敗注入（ショートカットやプロトコルの競合、実際の送信失敗）、他の Windows ビルド、Windows App Runtime がないマシン、すべての OS・環境での動作保証。`Silent` と `LaunchUri` の単体テストは生成される Toast XML の内容を確認するもので、Windows 上での実際の無音動作やクリック処理は保証しません。クリック復帰は、別途、実 Windows 11 VM の最小スモーク（SHELL-NOTIF-10-VM-SMOKE）で確認済みです。
+**未検証:** `Silent` の実聴、通知の失敗注入（ショートカットやプロトコルの競合）、Windows 10 と他の Windows 11 ビルド、x86 と ARM64 での送信、アプリ単位の設定の切り替えへの追従、グループポリシーとマニフェストによる無効化、長期間の常駐、Windows App Runtime がないマシン、すべての OS・環境での動作保証。`Silent` と `LaunchUri` の単体テストは生成される Toast XML の内容を確認するもので、Windows 上での実際の無音動作やクリック処理は保証しません。クリック復帰は、別途、実 Windows 11 VM の最小スモーク（SHELL-NOTIF-10-VM-SMOKE）で確認済みです。
 
 ## 7. 実装していないもの
 
 クリック処理そのもの、COM アクティベーターの登録、アクションボタン、通知履歴、Toast の置換・削除、ショートカットの自動登録、OS 登録の自動修復。
 
-## 8. Windows App SDK への非依存と配布
+## 8. Windows App SDK・Windows SDK .NET 投影への非依存と配布
 
-Windows App SDK の通知コンポーネントには依存していません。次の 4 つを区別してください。
+Windows App SDK の通知コンポーネントにも、Windows SDK .NET 投影にも依存していません（投影への非依存は、公開準備中の `0.1.0-preview.3` から。設計判断は [DESIGN-DECISIONS.md](../DESIGN-DECISIONS.md) の SHELL-DD-002）。次の 4 つを区別してください。
 
 | 名前 | 関係 |
 |---|---|
 | Windows App SDK（NuGet、`AppNotificationManager`、ネイティブのブリッジ DLL） | 使わない（以前の Tracker で使っていたが撤去済み） |
 | Windows App Runtime（OS 側のフレームワークパッケージ） | このライブラリは使わない。検証対象のアプリでは Windows App SDK の通知関連モジュールをロードしておらず、検証 VM の OS には Windows App Runtime が存在していた。その有無が結果に影響するかは未検証（入っていないマシンでの動作、すべての Windows 環境での非依存性は未確認） |
-| Windows SDK .NET 投影（`Microsoft.Windows.SDK.NET.dll`） | 使う。利用側アプリに同梱される（PoC の self-contained 発行で約 25 MB） |
-| `WinRT.Runtime.dll`（C#/WinRT） | 同じ投影パッケージの一部として使う。Windows App SDK ではない |
+| Windows SDK .NET 投影（`Microsoft.Windows.SDK.NET.dll`） | 使わない。公開済みの `0.1.0-preview.2` 以前は使っており、利用側アプリに同梱される（約 25 MB） |
+| `WinRT.Runtime.dll`（C#/WinRT） | 上の行と同じ（同じ投影パッケージの一部）。Windows App SDK ではない |
 
-このライブラリを使うアプリは、`Microsoft.Windows.SDK.NET.dll` と `WinRT.Runtime.dll` を同梱することになります。これらの再配布条件、`ShellInterop.Notifications` 自体の公開条件（パッケージは 2026-11-15 に NuGet.org で公開済みですが、これは法的確認の完了ではありません）、第三者通知の整備は **未確認で、アプリを配布する前に決める必要があります**（法的な結論はここでは出しません）。詳しくは README.ja.md の「ライセンスと再配布の現状」を参照してください。
+`0.1.0-preview.2` 以前を使うアプリと、自身が `net10.0-windows10.0.19041.0` のようなバージョン付きの Windows TFM を対象にするアプリは、`Microsoft.Windows.SDK.NET.dll` と `WinRT.Runtime.dll` を同梱することになります（後者は、本ライブラリの版に関係なく .NET SDK が追加します）。これらの再配布条件、`ShellInterop.Notifications` 自体の公開条件（パッケージは 2026-11-15 に NuGet.org で公開済みですが、これは法的確認の完了ではありません）、第三者通知の整備は **未確認で、アプリを配布する前に決める必要があります**（法的な結論はここでは出しません）。詳しくは README.ja.md の「ライセンスと再配布の現状」を参照してください。

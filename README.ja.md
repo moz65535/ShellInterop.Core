@@ -6,9 +6,9 @@ Windows 専用で UI フレームワークに依存しない、3 つの .NET ラ
 
 - `ShellInterop.Core`: プロセスの AppUserModelID（AUMID）と Win32 の共通基盤。
 - `ShellInterop.JumpList`: ジャンプリスト（Tasks、カスタムカテゴリ）の公開と Shell COM の実装。Core を参照します。
-- `ShellInterop.Notifications`: Toast 通知の送信（Windows SDK .NET 投影を使用し、Windows App SDK は使いません）と、スタートメニューのショートカットの読み取り専用検査。Core / JumpList は参照しません。
+- `ShellInterop.Notifications`: Toast 通知の送信（WinRT の ABI を直接呼びます。Windows SDK .NET 投影も Windows App SDK も使いません）と、スタートメニューのショートカットの読み取り専用検査。Core / JumpList は参照しません。
 
-> **プレリリースの分割版です。** Core 0.2.0-preview.2 と JumpList 0.2.0-preview.5 が NuGet.org で公開済みです（JumpList 0.2.0-preview.2、0.2.0-preview.3、0.2.0-preview.4 も引き続き公開されています。旧 Core コードからの破壊的な分割版。0.1.0-preview.1 の旧 Core 内部ビルドは NuGet.org では公開していません）。Notifications 0.1.0-preview.2 も NuGet.org で公開済みです（先行の 0.1.0-preview.1 もそのまま残っています）。
+> **プレリリースの分割版です。** Core 0.2.0-preview.2 と JumpList 0.2.0-preview.5 が NuGet.org で公開済みです（JumpList 0.2.0-preview.2、0.2.0-preview.3、0.2.0-preview.4 も引き続き公開されています。旧 Core コードからの破壊的な分割版。0.1.0-preview.1 の旧 Core 内部ビルドは NuGet.org では公開していません）。Notifications 0.1.0-preview.2 も NuGet.org で公開済みです（先行の 0.1.0-preview.1 もそのまま残っています）。Notifications 0.1.0-preview.3 はソースツリーで公開準備中で、まだ公開していません。
 > 英語版 README が公開上の主な入口で、この文書は日本語の利用者・保守者向けの対応文書です。内容は英語版と矛盾しないようにしますが、逐語訳ではありません。API 名・コード・識別子は原文のままです。
 
 これらのライブラリは独自に開発されたもので、Microsoft の製品ではありません。
@@ -18,7 +18,8 @@ Windows 専用で UI フレームワークに依存しない、3 つの .NET ラ
 - .NET 10。`net10.0-windows`（またはそれ以降の Windows 向け）のプロジェクト。
 - アプリ固有の AppUserModelID（例: `Company.Product`。128 文字以内、空白なし、各セグメントは ASCII 英数字・`-`・`_`）。
 - `ShellInterop.Core` と `ShellInterop.JumpList` は `net10.0-windows` のみが対象です。素の `net10.0` プロジェクトからは参照できません（NU1201 / NU1202）。クロスプラットフォームのアプリは `net10.0;net10.0-windows` のマルチターゲットにして、Windows ターゲットからだけ参照します。
-- `ShellInterop.Notifications` は `net10.0-windows10.0.19041.0` が対象です（Windows SDK .NET 投影がバージョン付きの Windows TFM を必要とするため）。利用側も `net10.0-windows10.0.19041.0` 以上が必要で、素の `net10.0-windows` では NU1201 になります（WPF の一時プロジェクトで確認。Avalonia の利用側はビルドしていません）。
+- `ShellInterop.Notifications` も、このソースでは `net10.0-windows` が対象です。WinRT の ABI を直接呼ぶため、バージョン付きの Windows TFM は不要です（[docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md) の SHELL-DD-002）。**これは公開準備中の `0.1.0-preview.3` で、まだ公開していません。** 公開済みの `0.1.0-preview.2` と `0.1.0-preview.1` は Windows SDK .NET 投影を使い、対象は `net10.0-windows10.0.19041.0` です。素の `net10.0-windows` から参照すると NU1201 になります。
+- Toast の送信には、実行時に Windows 10 以降が必要です。対象プラットフォームのバージョンが 7.0 になるため、コンパイラはこの点を警告しません（CA1416）。
 - 動作 OS: Windows 11 を主対象とします。正式な最低 OS 要件は決めておらず、OS バージョンのチェックも実装していません。`net10.0-windows` は Windows 7 のサポートを意味しません。他の OS バージョンでの動作は未検証です。
 
 ## 2. ビルドと導入
@@ -36,7 +37,7 @@ dotnet test ShellInterop.Core.sln -c Release
 - ジャンプリスト: `src/ShellInterop.JumpList/ShellInterop.JumpList.csproj`（Core を推移的に参照。`ProcessAppIdentity` を直接使うなら Core も明示的に参照してよい）。
 - 通知: `src/ShellInterop.Notifications/ShellInterop.Notifications.csproj`。
 
-NuGet パッケージ ID は `ShellInterop.Core`、`ShellInterop.JumpList`、`ShellInterop.Notifications` で、現在の公開版は Core 0.2.0-preview.2（[NuGet](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.2)、GitHub Prerelease [`core/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/core/v0.2.0-preview.2)）と JumpList 0.2.0-preview.5（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.5)、GitHub Prerelease [`jumplist/v0.2.0-preview.5`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.5)）です。先行の JumpList 0.2.0-preview.4（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.4)、[`jumplist/v0.2.0-preview.4`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.4)）、0.2.0-preview.3（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.3)、[`jumplist/v0.2.0-preview.3`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.3)）と 0.2.0-preview.2（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.2)、[`jumplist/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.2)）も引き続き公開されています。JumpList 0.2.0-preview.2、0.2.0-preview.3、0.2.0-preview.4、0.2.0-preview.5 の NuGet 依存は最小バージョン指定の `ShellInterop.Core >= 0.2.0-preview.2` で、完全一致の固定ではありません。`ShellInterop.Notifications` は独立パッケージで、0.1.0-preview.2 を公開済みです（[NuGet](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.2)。GitHub Prerelease は [`notifications/v0.1.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.2)）。パッケージ用 README と LICENSE を同梱します。最初の 3 つの版（Core 0.2.0-preview.1、JumpList 0.2.0-preview.1、Notifications 0.1.0-preview.1）は 2026-11-15 に NuGet.org でプレリリース版として公開済みです（[Core](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.1)、[JumpList](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.1)、[Notifications](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.1)）。公式フィードからの restore と最小 Consumer の Release ビルドも成功しています（SHELL-NUGET-05）。それ以前は隔離環境でローカル pack を確認していました。NuGet パッケージの公開は法的承認ではなく、公開と、それを使うアプリの配布は別の問題です。
+NuGet パッケージ ID は `ShellInterop.Core`、`ShellInterop.JumpList`、`ShellInterop.Notifications` で、現在の公開版は Core 0.2.0-preview.2（[NuGet](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.2)、GitHub Prerelease [`core/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/core/v0.2.0-preview.2)）と JumpList 0.2.0-preview.5（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.5)、GitHub Prerelease [`jumplist/v0.2.0-preview.5`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.5)）です。先行の JumpList 0.2.0-preview.4（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.4)、[`jumplist/v0.2.0-preview.4`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.4)）、0.2.0-preview.3（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.3)、[`jumplist/v0.2.0-preview.3`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.3)）と 0.2.0-preview.2（[NuGet](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.2)、[`jumplist/v0.2.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.2)）も引き続き公開されています。JumpList 0.2.0-preview.2、0.2.0-preview.3、0.2.0-preview.4、0.2.0-preview.5 の NuGet 依存は最小バージョン指定の `ShellInterop.Core >= 0.2.0-preview.2` で、完全一致の固定ではありません。`ShellInterop.Notifications` は独立パッケージで、0.1.0-preview.2 を公開済みです（[NuGet](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.2)。GitHub Prerelease は [`notifications/v0.1.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.2)）。パッケージ用 README と LICENSE を同梱します。0.1.0-preview.3 はソースツリーで公開準備中で、まだ公開していません。最初の 3 つの版（Core 0.2.0-preview.1、JumpList 0.2.0-preview.1、Notifications 0.1.0-preview.1）は 2026-11-15 に NuGet.org でプレリリース版として公開済みです（[Core](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.1)、[JumpList](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.1)、[Notifications](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.1)）。公式フィードからの restore と最小 Consumer の Release ビルドも成功しています（SHELL-NUGET-05）。それ以前は隔離環境でローカル pack を確認していました。NuGet パッケージの公開は法的承認ではなく、公開と、それを使うアプリの配布は別の問題です。
 
 JumpList プロジェクトを旧 0.1.0-preview.1 のまま pack することはガードで止めてあります（古い Core には分割後に必要な内部型がないため）。現在のソース上の版（JumpList 0.2.0-preview.5、Core 0.2.0-preview.2）は pack できます。他の版をローカル試験する場合は両プロジェクトに同じ `-p:Version=...` を渡し、その試験版は公開しないでください。
 
@@ -171,7 +172,7 @@ Shell は表示するとき、`Explorer\Advanced`（HKCU と HKLM）の DWORD �
 詳細は [docs/ja/NOTIFICATIONS.md](docs/ja/NOTIFICATIONS.md) にあります。要点は次のとおりです。
 
 - 送信（`Send`）の `Submitted == true` は、Windows の送信 API 呼び出しが成功したという意味だけです。Toast が見えたことは意味しません。
-- `Silent = true` は Toast の XML に `<audio silent="true"/>` を付けるだけです。実際に無音になるかは実機で確認していません。
+- `Silent = true` は Toast の XML に `<audio silent="true"/>` を付けるだけです。VM での 1 回の試験では、指定ありの再生レベルは 0、指定なしは 0 より大きい値でした（8 章）。人の耳では確認していません。
 - `LaunchUri` は、本文クリック時に Windows が起動する絶対 URI を XML に出力するだけです。**プロトコルの登録、スタートメニューのショートカットの作成、AUMID の設定、クリックの受信処理は、すべてアプリ側の責務です。** `LaunchUri` を指定しただけでこれらが完成するわけではありません。受け取った URI は信頼できない入力として検証してください。
 - 実装していないもの: クリック処理そのもの、COM アクティベーターの登録、アクションボタン、通知履歴、Toast の置換・削除、ショートカットの自動登録、OS 登録の自動修復。
 - 登録直後の Toast が表示されなかった例（Windows が新しい AUMID 登録を拾うまでの遅れの可能性。原因と必要な待ち時間は未確認）や、ショートカット削除直後も表示された例が観測されています。
@@ -184,12 +185,26 @@ Windows App SDK の通知コンポーネントには依存していません。�
 |---|---|
 | Windows App SDK（NuGet パッケージ、`AppNotificationManager`、ネイティブのブリッジ DLL） | **使いません**。以前の Tracker のビルドで使っていましたが、撤去されました |
 | Windows App Runtime（OS 側のフレームワークパッケージ） | このライブラリは使いません。検証対象のアプリでは Windows App SDK の通知関連モジュールをロードしておらず、検証 VM の OS には Windows App Runtime が存在していました。その有無が結果に影響するかは **未検証**: 入っていないマシンでの動作と、すべての Windows 環境での非依存性は未確認 |
-| Windows SDK .NET 投影（`Microsoft.Windows.SDK.NET.dll`） | **使います**。利用側アプリに同梱されます |
-| `WinRT.Runtime.dll`（C#/WinRT） | 同じ投影パッケージの一部として使います。Windows App SDK ではありません |
+| Windows SDK .NET 投影（`Microsoft.Windows.SDK.NET.dll`） | このソースでは **使いません**。公開済みの `0.1.0-preview.2` 以前は使っており、利用側アプリに同梱されます |
+| `WinRT.Runtime.dll`（C#/WinRT） | 上の行と同じです（同じ投影パッケージの一部）。Windows App SDK ではありません |
+
+次のどちらかに当てはまるアプリには、この 2 つの DLL（約 25 MB）が残ります。
+
+- 公開済みの `0.1.0-preview.2` 以前を使っている。
+- アプリ自身の対象が `net10.0-windows10.0.19041.0` のようなバージョン付きの Windows TFM である。この場合は、本ライブラリの版に関係なく .NET SDK が 2 つの DLL を追加します。避けるには `net10.0-windows` を使います。
 
 ### 個別 pack
 
 `pwsh scripts/Pack-Release.ps1 -OutputDirectory <空のディレクトリ> [-Package Core,JumpList,Notifications]` で、選択したパッケージだけを pack します（省略時は 3 つ。指定順・重複は無関係で、各パッケージは 1 回だけ pack）。例: `-Package JumpList`、`-Package Core,JumpList`、`-Package Notifications`。出力先は空である必要があり、自動削除はしません。pack 後に、生成された PackageId・バージョンが選択内容と csproj の版に一致することを検査し、選択した全パッケージの DLL に対して PDB 絶対パスの安全ゲート（`scripts/Test-PackagePdbPaths.ps1`）を必ず実行します。ゲートを省略するオプションはなく、失敗するとスクリプトは非 0 で終了します。JumpList の pack では Core もビルドされますが、Core を選択しない限り Core の `.nupkg` は生成されません。スクリプト検証だけのために生成したパッケージは公開対象ではありません。
+
+### Notifications `0.1.0-preview.3`（公開準備中・未公開）
+
+Core と JumpList は変更がなく、一緒には公開しません。
+
+- Toast の送信を、Windows SDK .NET 投影から WinRT ABI の直接呼び出しに変えました。パッケージに NuGet 依存と補助 DLL はなく、`Microsoft.Windows.SDK.NET.dll` と `WinRT.Runtime.dll` への参照もありません。
+- 対象が `net10.0-windows10.0.19041.0` から `net10.0-windows` に変わり、素の `net10.0-windows` のアプリから参照できます。アプリ自身がバージョン付きの Windows TFM を対象にしている場合も引き続き使えますが、その TFM のために 2 つの DLL は残ります（7 章）。
+- 公開 API の変更はありません。HRESULT も同じです。`FailureReason` の診断用の文言は変わることがあるので、文字列を解析しないでください。
+- 実 Windows で確認した範囲と未検証の範囲は 8 章にあります。設計判断: [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md)（SHELL-DD-002）。
 
 ### JumpList `0.2.0-preview.3`（公開済み。`0.2.0-preview.2` には含まれません）
 
@@ -236,6 +251,8 @@ BeginList のスロット数に応じた計画（`ApplyPlannedAsync`、`JumpList
 | Notifications の `Silent` と `LaunchUri`、実 Windows 11 VM（SHELL-NOTIF-07-D-VERIFY）: CONDITIONAL_PASS | AI Usage Tracker（framework-dependent、.NET 10 Desktop Runtime、HKCU プロトコル登録、AUMID 付きのアプリ単位ショートカット）で使用。確認: Toast 表示、通知センターへの残存、最小化中・他ウィンドウの背面（2 回）・トレイ（非表示ウィンドウ、1 回のみ）からのクリック復帰、アプリ終了後のクリック起動（2 回）、Windows App SDK モジュールのロードなし、Windows 設定で通知をオフ→オンにした回復。未検証または一部のみ: `Silent` の実聴、一部の失敗経路、Windows App Runtime のないマシン、他の Windows ビルド。1 アプリ・1 VM であり、他のアプリへの保証ではない。このビルドには未コミットの `ShellInterop` 変更が含まれており、コミット済みリリースの検証ではない |
 | Notifications、クリーンな Release 再生成（SHELL-NOTIF-10）: PASS | 静的・ビルドの結果で、実 Shell の結果ではない。Tracker のリリース ZIP（19 ファイル、Release / win-x64 / framework-dependent、.NET SDK 10.0.402）を、コミット済みソースのみ（ShellInterop 1aa7e48、Tracker a55f539）から再生成し、Windows App SDK 通知への依存が 0 であることを確認（ファイル名・`deps.json`・バイナリ文字列）。バイト単位の完全再現は要求せず、一致もしていない |
 | Notifications、新 Release ZIP の実 Windows 11 VM 最小スモーク（SHELL-NOTIF-10-VM-SMOKE）: PASS（最小スモーク） | Windows 11 Home build 26300、1 ユーザー、1 台の VM、1 回の実行。上の ZIP を新しいフォルダーから起動し、Toast バナーの表示と通知センターへの残存、最小化したウィンドウの Toast クリックによる復帰（新フォルダーの EXE から起動した短命な 2 つ目のプロセス〔約 0.65 秒〕のあと、実行中のインスタンスが前面化）、2 つ目のインスタンスが残らないこと、Windows App SDK モジュールのロードがないことを確認。引き継ぎ（IPC）は直接観測せず、プロセスとウィンドウ状態のログから推定した。繰り返したのはこの最小セットのみで、07-D-VERIFY の他の項目は再実行していない。未検証: 実聴、失敗注入、他の Windows ビルド、Windows App Runtime のないマシン、他のアプリ・環境 |
+| Notifications、WinRT ABI の直接呼び出し、PoC の実 Windows 11 VM 検証（AUT-WINDOWS-SDK-ELIMINATION-POC-01）: PASS | Windows 11 Pro build 26300、x64、1 台の VM、標準ユーザー（非管理者）1 人、ネットワークなし。同じ環境で公開済みの `0.1.0-preview.2` と比較した。確認: Toast 表示、通知センターへの残存、URL プロトコルによるクリック起動（送信元の終了後を含む）、設定の読み取り（どの段階でも新旧の値が一致。ユーザー全体のオフ→オンには追従した）、STA・MTA・スレッドプールからの呼び出し、並行・反復送信、失敗時の結果。`Silent` は、指定ありの 2 回とも再生レベル 0、指定なしの 2 回とも 0 より大きい値を測定。見つかった違いは、内容が大きすぎるときの `FailureReason` の文言だけ（HRESULT は同じ）。短時間に数千件を送った後、しばらくバナーが出なくなったが、`0.1.0-preview.2` でも起きており、原因は不明。**アプリ単位の切り替えに読み取りが追従することは確認できていない。** オフ（レジストリの値で設定）にした直後は新旧とも `Enabled` を返し、`DisabledForApplication` が出たのはその後の読み取りからで、オンに戻した後もそのままだった。原因は不明 |
+| Notifications、WinRT ABI の直接呼び出し、このソース（SHELL-NOTIFICATIONS-WINRT-ABI-IMPL-01） | ビルド・単体テスト・パッケージの確認だけで、実 Shell では動かしていない。上の行で使った PoC の DLL との静的な比較は 2 つある。実装作業ではメソッド本体（IL）、メソッドの署名、参照の名前を比べ、別に行った独立レビュー（SHELL-NOTIFICATIONS-WINRT-ABI-REVIEW-01）では残りのメタデータ（`calli` の署名、ローカル変数、P/Invoke の定義、型のレイアウト、定数、IID を含む文字列）を比べた。違いはアセンブリの説明文と版の属性だけ。未検証: Windows 10 と他の Windows 11 ビルド、x86 と ARM64 での送信、グループポリシーとマニフェストによる無効化の実機での読み取り、長期間の常駐 |
 
 **実 Shell で未検証（ジャンプリスト）:** 空の Tasks によるクリア、OS 再起動後の永続性、`E_ACCESSDENIED` が後続カテゴリだけで自然に発生するケース（JL-08 は誘発）、ピン留め項目と `TasksFallback` や削除との組み合わせ、削除済み宛先があるときの 11 件表示になった原因（11 件表示の観測自体は確認済み。他の環境での再現、画面解像度への依存、`JumpListItems_Maximum` との関係は未検証または不明）、他の Windows ビルド。
 
@@ -245,17 +262,17 @@ MIT License、Copyright (c) 2026 moz。正式な文面は [LICENSE](LICENSE)（�
 
 MIT を採用しても、第三者が持つ権利は与えられません。次の 2 点は未解決で、このライセンスでは解決しません。
 
-- Windows SDK ヘッダー由来の COM 宣言（GUID、vtable 配置）の許諾状況。
+- Windows SDK ヘッダー由来の COM・WinRT 宣言（GUID、vtable 配置）の許諾状況。
 - AI の支援を受けて作ったコードの権利確認。
 
 `Microsoft.Windows.SDK.NET.dll` と `WinRT.Runtime.dll` の再配布について（事実のみで、法的な結論ではありません）:
 
 - このリポジトリにあるのは MIT の `LICENSE` だけで、第三者通知のファイルはありません。
-- ソースツリーとローカルの nupkg には、どちらの DLL も含まれていません（SHELL-LEGAL-03、SHELL-PACK-02/03 で確認）。ただし `ShellInterop.Notifications` を使うアプリは、この 2 ファイルを同梱して配布することになるため、そのアプリが Microsoft の再配布条件を自分で満たす必要があります。
+- ソースツリーとローカルの nupkg には、どちらの DLL も含まれていません（SHELL-LEGAL-03、SHELL-PACK-02/03 で確認）。ただし `ShellInterop.Notifications` の `0.1.0-preview.2` 以前を使うアプリと、自身がバージョン付きの Windows TFM を対象にするアプリは、この 2 ファイルを同梱して配布することになるため、そのアプリが Microsoft の再配布条件を自分で満たす必要があります。
 - Tracker のリリース ZIP には `THIRD-PARTY-NOTICES.md` と Microsoft の Windows 10 SDK のライセンス文が同梱され、その通知は Microsoft の Windows SDK 再配布リストがこの 2 ファイルを挙げていると記載しています。
 - Tracker ZIP について再配布条件を満たしているかは **確認できていません**。詳しくは [docs/PUBLICATION-CHECKLIST.md](docs/PUBLICATION-CHECKLIST.md)（英語）を参照してください。
 
-COM 宣言の出典（Windows SDK のどのヘッダー由来か、独自実装との区別、未確定の点）は [docs/COM-PROVENANCE.md](docs/COM-PROVENANCE.md)（英語）に記録しています。出典を記録しても、権利関係が解決したことにはなりません。
+COM・WinRT 宣言の出典（Windows SDK のどのヘッダー由来か、独自実装との区別、未確定の点）は [docs/COM-PROVENANCE.md](docs/COM-PROVENANCE.md)（英語）に記録しています。出典を記録しても、権利関係が解決したことにはなりません。
 
 公開準備の状況（GitHub のソース、NuGet、アプリの ZIP）は [docs/PUBLICATION-CHECKLIST.md](docs/PUBLICATION-CHECKLIST.md) にまとめています。Microsoft への問い合わせは、公開の一律の必須条件ではありません（確実性を高めたいときの任意の手段です）。ただし、Microsoft のファイルを再配布する場合は Microsoft のライセンス条件が適用され、これは法的助言でも許可でもありません。
 
@@ -271,7 +288,7 @@ COM 宣言の出典（Windows SDK のどのヘッダー由来か、独自実装�
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | ライブラリの構造 | 日本語 |
 | [docs/ERROR-MODEL.md](docs/ERROR-MODEL.md) | 結果とエラーのモデル | 日本語 |
 | [docs/API-CONTRACT-REVIEW.md](docs/API-CONTRACT-REVIEW.md) | COM 宣言を Windows SDK ヘッダーと照合した記録 | 日本語 |
-| [docs/COM-PROVENANCE.md](docs/COM-PROVENANCE.md) | COM 宣言の出典と、未確定の点 | 英語 |
+| [docs/COM-PROVENANCE.md](docs/COM-PROVENANCE.md) | COM・WinRT 宣言の出典と、未確定の点 | 英語 |
 | [docs/PUBLICATION-CHECKLIST.md](docs/PUBLICATION-CHECKLIST.md) | GitHub・NuGet・アプリ ZIP の公開前チェックリスト | 英語 |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | パッケージ単位の独立バージョン管理方針 | 英語 |
 | [docs/DOCS-MAP.md](docs/DOCS-MAP.md) | 日英文書の対応と、仕様変更時に一緒に更新するもの | 日本語・英語 |

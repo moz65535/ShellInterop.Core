@@ -56,6 +56,14 @@ The pack-source commit above is distinct from later documentation-only commits o
 
 `0.2.0-preview.5` is not fully backward compatible. Consumers must fix source that references the three removed constants and recompile (the `const` values may be inlined in compiled consumers), and should review their own count checks that copied the old limits; no replacement constant is provided. The GitHub Release notes for `jumplist/v0.2.0-preview.5` list this under "Breaking changes". Do not describe this version as fully backward compatible.
 
+## Next release (prepared, not yet published): Notifications `0.1.0-preview.3`
+
+| Package | Current published | Prepared | Reason |
+|---|---|---|---|
+| `ShellInterop.Notifications` | `0.1.0-preview.2` | `0.1.0-preview.3` | Toasts are sent through direct WinRT ABI calls; the Windows SDK .NET projection is no longer used (SHELL-DD-002 in [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md)). Target framework `net10.0-windows` instead of `net10.0-windows10.0.19041.0`. No public API change, no NuGet dependency; independent release |
+
+Core `0.2.0-preview.2` and JumpList `0.2.0-preview.5` have no change and are not released with it. The planned tag is `notifications/v0.1.0-preview.3`, on the pack-source commit. The release notes must state the target framework change, that `FailureReason` texts may differ, and that a consumer with a versioned Windows TFM still ships the two projection DLLs.
+
 ## Git tags and GitHub Releases
 
 Each published package version gets its own annotated Git tag, named `<package-slug>/v<PackageVersion>`:

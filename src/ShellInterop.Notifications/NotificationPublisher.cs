@@ -1,10 +1,11 @@
 namespace ShellInterop.Notifications;
 
 /// <summary>
-/// Sends toasts through the Windows SDK .NET projection (no Windows App SDK) and inspects shortcut registration read-only.
+/// Sends toasts by calling the WinRT ABI directly (no Windows SDK .NET projection, no Windows App SDK) and inspects shortcut
+/// registration read-only.
 /// Sending and registration are separate: this class never creates, edits or deletes shortcuts or registry values, never
 /// repairs a registration, and does not refuse to send because a shortcut is missing (the OS may still display from cache).
-/// Threading: <see cref="Send"/> and <see cref="GetSetting"/> may be called from any thread (the PoC used MTA) and block only
+/// Threading: <see cref="Send"/> and <see cref="GetSetting"/> may be called from any thread (STA or MTA) and block only
 /// for the synchronous WinRT call. <see cref="InspectRegistration"/> runs the Shell COM work on its own short-lived background
 /// STA thread and waits for it (60 s limit; on timeout the result is Unknown and the thread is abandoned, never aborted).
 /// Only one registration scan runs per process at a time, across all publisher instances: while a scan (including one
