@@ -37,10 +37,11 @@ These three versions are published on NuGet.org as preview releases. A published
 | `ShellInterop.JumpList` | `0.2.0-preview.4` | [link](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.4) | [`jumplist/v0.2.0-preview.4`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.4) | Opt-in exclusion of ordinary task entries (`ApplyTaskEntryExclusion` / `WithTaskEntryExclusion(bool)`); additive |
 | `ShellInterop.JumpList` | `0.2.0-preview.5` | [link](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.5) | [`jumplist/v0.2.0-preview.5`](https://github.com/moz65535/ShellInterop.Core/releases/tag/jumplist/v0.2.0-preview.5) | Library-imposed item-count limits removed; breaking change: the public constants `JumpListValidator.MaxTasks`, `MaxDestinations` and `MaxMatchOnly` are removed (no replacement) |
 | `ShellInterop.Notifications` | `0.1.0-preview.2` | [link](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.2) | [`notifications/v0.1.0-preview.2`](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.2) | PDB/CodeView local absolute path removed (no API, dependency or feature change); independent release |
+| `ShellInterop.Notifications` | `0.1.0-preview.3` | [link](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.3) | [`notifications/v0.1.0-preview.3`](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.3) | Direct WinRT ABI calls instead of the Windows SDK .NET projection; target framework `net10.0-windows`; no public API change; independent release |
 
 Published versions are never re-packed or replaced. Packages built for local verification (for example by `scripts/Pack-Release.ps1`) are distinct from the packages chosen for publication; a verification pack is never a replacement candidate for an already published version. Use `-Package` to pack only what is being released; the PDB gate always runs for the selected packages.
 
-## Most recent release: JumpList `0.2.0-preview.5` (published)
+## Release record: JumpList `0.2.0-preview.5` (published)
 
 | Package | Version | Status |
 |---|---|---|
@@ -48,7 +49,7 @@ Published versions are never re-packed or replaced. Packages built for local ver
 | `ShellInterop.JumpList` | `0.2.0-preview.4` | Published on NuGet.org (2026-12-02 JST) and as a GitHub Prerelease; tag `jumplist/v0.2.0-preview.4`. Adds `JumpListDefinition.ApplyTaskEntryExclusion` / `WithTaskEntryExclusion(bool)` (additive; default `false`). Depends on `ShellInterop.Core >= 0.2.0-preview.2` (minimum version). The official package was packed from commit `6891b3d0b56ec6754f880977f761ace7ce2f47e9` (feature implementation commit `0116c8fb92f935f2cf4ccfbc97611d430cdd3a42`), which the tag points to. |
 | `ShellInterop.JumpList` | `0.2.0-preview.3` | Published on NuGet.org (2026-12-01 JST) and as a GitHub Prerelease; tag `jumplist/v0.2.0-preview.3`. Depends on `ShellInterop.Core >= 0.2.0-preview.2` (minimum version). The official package was packed from commit `c20fcb780d7868254968c858b63c63919b238646`, which the tag points to. |
 | `ShellInterop.Core` | `0.2.0-preview.2` | Unchanged (published). |
-| `ShellInterop.Notifications` | `0.1.0-preview.2` | Unchanged (published); released independently. |
+| `ShellInterop.Notifications` | `0.1.0-preview.2` | Unchanged at the time of this release (published); released independently. |
 
 The pack-source commit above is distinct from later documentation-only commits on `main` (including the one that recorded this publication). The tag stays on the pack-source commit and is never moved to a later documentation commit.
 
@@ -56,13 +57,13 @@ The pack-source commit above is distinct from later documentation-only commits o
 
 `0.2.0-preview.5` is not fully backward compatible. Consumers must fix source that references the three removed constants and recompile (the `const` values may be inlined in compiled consumers), and should review their own count checks that copied the old limits; no replacement constant is provided. The GitHub Release notes for `jumplist/v0.2.0-preview.5` list this under "Breaking changes". Do not describe this version as fully backward compatible.
 
-## Next release (prepared, not yet published): Notifications `0.1.0-preview.3`
+## Most recent release: Notifications `0.1.0-preview.3` (published)
 
-| Package | Current published | Prepared | Reason |
-|---|---|---|---|
-| `ShellInterop.Notifications` | `0.1.0-preview.2` | `0.1.0-preview.3` | Toasts are sent through direct WinRT ABI calls; the Windows SDK .NET projection is no longer used (SHELL-DD-002 in [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md)). Target framework `net10.0-windows` instead of `net10.0-windows10.0.19041.0`. No public API change, no NuGet dependency; independent release |
+| Package | Version | Status |
+|---|---|---|
+| `ShellInterop.Notifications` | `0.1.0-preview.3` | Published on [NuGet.org](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.3) (2026-12-23 JST) and as a [GitHub Prerelease](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.3); tag `notifications/v0.1.0-preview.3` on the pack-source commit `334cc107ab01b9a3101351252e47fbd4d20c9a6a`. Toasts are sent through direct WinRT ABI calls; the Windows SDK .NET projection is no longer used (SHELL-DD-002 in [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md)). Target framework `net10.0-windows` instead of `net10.0-windows10.0.19041.0`. No public API change, no NuGet dependency. A consumer with a versioned Windows TFM still ships the two projection DLLs, and `FailureReason` texts may differ. |
 
-Core `0.2.0-preview.2` and JumpList `0.2.0-preview.5` have no change and are not released with it. The planned tag is `notifications/v0.1.0-preview.3`, on the pack-source commit. The release notes must state the target framework change, that `FailureReason` texts may differ, and that a consumer with a versioned Windows TFM still ships the two projection DLLs.
+After publication the NuGet repository signature was verified, the internal files matched the pre-publication package (only the signature was added), and a restore using nuget.org only succeeded. No build was run after publication. A real toast with the packed DLL is not confirmed. Core `0.2.0-preview.2` and JumpList `0.2.0-preview.5` have no change and were not released with it.
 
 ## Git tags and GitHub Releases
 
@@ -74,6 +75,7 @@ Each published package version gets its own annotated Git tag, named `<package-s
 - `core/v0.2.0-preview.2`
 - `jumplist/v0.2.0-preview.2`
 - `notifications/v0.1.0-preview.2`
+- `notifications/v0.1.0-preview.3`
 - `jumplist/v0.2.0-preview.3`
 - `jumplist/v0.2.0-preview.4`
 - `jumplist/v0.2.0-preview.5`

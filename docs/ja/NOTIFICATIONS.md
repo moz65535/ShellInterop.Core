@@ -5,7 +5,7 @@
 
 `ShellInterop.Notifications` は、タイトルと本文の Toast を送り、AUMID を持つスタートメニューのショートカットがあるかを検査します。ショートカットやレジストリ値の作成・編集・修復・削除は **しません**。ショートカットは、`NotificationPublisherOptions.Aumid` と同じ AUMID を持つものを、アプリが自分の配備の一部として用意します。
 
-対象フレームワークは `net10.0-windows` で、Core / JumpList は参照しません。これは公開準備中の `0.1.0-preview.3` で、**まだ公開していません**。公開済みの `0.1.0-preview.2` 以前の対象は `net10.0-windows10.0.19041.0` です。Toast の送信には、実行時に Windows 10 以降が必要です（コンパイラは警告しません）。
+対象フレームワークは `net10.0-windows` で、Core / JumpList は参照しません。これは `0.1.0-preview.3` からです（[NuGet](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.3)、[GitHub Prerelease](https://github.com/moz65535/ShellInterop.Core/releases/tag/notifications/v0.1.0-preview.3) で公開済み）。先行の `0.1.0-preview.2` 以前の対象は `net10.0-windows10.0.19041.0` です。Toast の送信には、実行時に Windows 10 以降が必要です（コンパイラは警告しません）。
 
 ## 1. 基本の使い方
 
@@ -86,6 +86,7 @@ README の「Verification status」が正です。要点だけ示します。
 | SHELL-NOTIF-10-VM-SMOKE（PASS、最小スモーク） | 上の新 ZIP を実 Windows 11 VM で、起動、Toast 実表示、最小化からのクリック復帰、引き継ぎ、旧 SDK モジュールのロード 0 を確認。1 アプリ・1 VM・1 回 |
 | AUT-WINDOWS-SDK-ELIMINATION-POC-01（PASS） | WinRT ABI を直接呼ぶ PoC を実 Windows 11 VM（Pro build 26300、x64、標準ユーザー）で `0.1.0-preview.2` と比較。表示、残存、クリック起動（送信元の終了後を含む）、ユーザー全体の通知のオフ→オンの読み取り、STA / MTA / スレッドプール、反復送信、失敗時の結果を確認。アプリ単位の切り替えは、新旧が同じ値を返すことだけを確認した（切り替えへの追従は未確認。オフにした直後は新旧とも `Enabled` だった）。違いは、内容が大きすぎるときの `FailureReason` の文言だけ（HRESULT は同じ） |
 | SHELL-NOTIFICATIONS-WINRT-ABI-IMPL-01 | 上の PoC の正式実装。ビルド・単体テスト・パッケージの確認だけで、実 Shell では動かしていない。実装作業でメソッド本体を、独立レビュー（SHELL-NOTIFICATIONS-WINRT-ABI-REVIEW-01）で残りのメタデータ（`calli` の署名、P/Invoke の定義、型のレイアウト、IID など）を PoC の DLL と比べ、違いは説明文と版の属性だけだった |
+| AUT-SHELL-PREVIEW3-PUBLIC-VERIFY-01（PASS） | 公開した `0.1.0-preview.3` パッケージの公開後検証。署名の検証に成功、内部ファイルは公開前のパッケージと一致（署名の追加だけ）、nuget.org のみの restore に成功（restore のみで、ビルドはしていない）。実 Shell の結果ではない。この DLL での実際の通知表示は、ここでは確認していない |
 
 **未検証:** `Silent` の実聴、通知の失敗注入（ショートカットやプロトコルの競合）、Windows 10 と他の Windows 11 ビルド、x86 と ARM64 での送信、アプリ単位の設定の切り替えへの追従、グループポリシーとマニフェストによる無効化、長期間の常駐、Windows App Runtime がないマシン、すべての OS・環境での動作保証。`Silent` と `LaunchUri` の単体テストは生成される Toast XML の内容を確認するもので、Windows 上での実際の無音動作やクリック処理は保証しません。クリック復帰は、別途、実 Windows 11 VM の最小スモーク（SHELL-NOTIF-10-VM-SMOKE）で確認済みです。
 
@@ -95,7 +96,7 @@ README の「Verification status」が正です。要点だけ示します。
 
 ## 8. Windows App SDK・Windows SDK .NET 投影への非依存と配布
 
-Windows App SDK の通知コンポーネントにも、Windows SDK .NET 投影にも依存していません（投影への非依存は、公開準備中の `0.1.0-preview.3` から。設計判断は [DESIGN-DECISIONS.md](../DESIGN-DECISIONS.md) の SHELL-DD-002）。次の 4 つを区別してください。
+Windows App SDK の通知コンポーネントにも、Windows SDK .NET 投影にも依存していません（投影への非依存は `0.1.0-preview.3` から。設計判断は [DESIGN-DECISIONS.md](../DESIGN-DECISIONS.md) の SHELL-DD-002）。次の 4 つを区別してください。
 
 | 名前 | 関係 |
 |---|---|
