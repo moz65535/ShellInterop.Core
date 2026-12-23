@@ -19,7 +19,7 @@ Three questions are kept apart on purpose:
 **Current state**
 - The GitHub repository is already public, so no visibility change is needed.
 - The `main` history is published (the checked-out `main` equalled `origin/main` at the time of the first NuGet publication).
-- Annotated tags and GitHub Prereleases exist for the three package versions (see `VERSIONING.md`); no `.nupkg` is attached to them.
+- Annotated tags and GitHub Prereleases exist for every published package version (ten of each as of 2026-12-23; see `VERSIONING.md`); no `.nupkg` is attached to them.
 
 **Not done**
 - Nothing further for this section at present.
@@ -46,6 +46,7 @@ Three questions are kept apart on purpose:
 
 **Done**
 - The three packages were uploaded to NuGet.org and published on 2026-11-15; a restore from the official feed and a minimal consumer Release build succeeded (SHELL-NUGET-05).
+- Later versions have been published since: Core `0.2.0-preview.2`, JumpList `0.2.0-preview.2` to `0.2.0-preview.5`, and Notifications `0.1.0-preview.2` and `0.1.0-preview.3`. The checks done differ by version; see the records below and `VERSIONING.md`.
 
 **Not done**
 - Nothing further for this section at present. Published versions are never overwritten.

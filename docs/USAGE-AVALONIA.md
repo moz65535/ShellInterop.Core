@@ -22,7 +22,7 @@ ShellInterop.Core は Avalonia 専用ではなく、WPF など他の .NET アプ
 |---|---|
 | .NET | .NET 10 SDK |
 | ライブラリの TFM | `net10.0-windows`（Windows 専用。クロスプラットフォームではない） |
-| 参照方法 | `ProjectReference`、または NuGet.org のプレリリース版パッケージ（`ShellInterop.Core`・`ShellInterop.JumpList` 0.2.0-preview.1、`ShellInterop.Notifications` [0.1.0-preview.3](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.3)。Notifications の 0.1.0-preview.2 以前は対象が `net10.0-windows10.0.19041.0` で、下の `net10.0-windows` のプロジェクトからは参照できない） |
+| 参照方法 | `ProjectReference`、または NuGet.org のプレリリース版パッケージ（`ShellInterop.Core` [0.2.0-preview.2](https://www.nuget.org/packages/ShellInterop.Core/0.2.0-preview.2)、`ShellInterop.JumpList` [0.2.0-preview.5](https://www.nuget.org/packages/ShellInterop.JumpList/0.2.0-preview.5)、`ShellInterop.Notifications` [0.1.0-preview.3](https://www.nuget.org/packages/ShellInterop.Notifications/0.1.0-preview.3)。Notifications の 0.1.0-preview.2 以前は対象が `net10.0-windows10.0.19041.0` で、下の `net10.0-windows` のプロジェクトからは参照できない） |
 | Avalonia | サンプルは Avalonia / Avalonia.Desktop 12.1.4 でビルド確認 |
 | AUMID | アプリ固有の ID を 1 つ決める。`Company.Product[.Sub]` 形式、128 文字以内、空白なし、各セグメントは ASCII 英数字・`-`・`_` |
 
@@ -296,7 +296,7 @@ await publisher.DeleteListAsync(appId);
 
 ## 7. Windows 以外の OS・クロスプラットフォームアプリ
 
-ShellInterop.Core は `net10.0-windows` のみを対象とし、他 OS では動かない。参照条件は実際の `dotnet build` で次のとおり確認した（確認時点の `ShellInterop.Core` は 0.1.0。初回公開版は 0.1.0-preview.1 で、参照条件に関わるTFMは変更していない）。
+ShellInterop.Core は `net10.0-windows` のみを対象とし、他 OS では動かない。参照条件は実際の `dotnet build` で次のとおり確認した（確認時点の `ShellInterop.Core` は 0.1.0。NuGet.org での初回公開版は 0.2.0-preview.1 で、参照条件に関わるTFMは変更していない）。
 
 | 参照側の構成 | 結果（実ビルド） |
 |---|---|
